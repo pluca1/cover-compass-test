@@ -699,6 +699,19 @@ footer a { color: var(--accent); }
 .pnote.muted { color: var(--muted); }
 .pnote.cost { color: var(--bad); }
 .prow[data-k="waive"] { flex-direction: column; gap: 2px; }
+/* fund track record (privatehealth.gov.au): a small heading, then a line per fund; above / below the industry result */
+.pnote.rec { display: flex; flex-direction: column; gap: 1px; font-size: 12.5px; color: var(--muted); }
+.pnote.rec .rec-h { font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.pnote.rec .rec-l { color: var(--fg); }
+.rec-v { font-weight: 700; }
+.rec-up { color: var(--good); }
+.rec-dn { color: var(--warn); }
+.rec-eq { color: inherit; }
+.rec-cell { display: block; }
+.rsum { font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--fg); line-height: 1.45; }
+.rsum .hint { font-weight: 500; }
+table.sbs tr.rgrp td:first-child .info { margin-left: 22px; }
+.rec-cell .sm { display: inline; margin-right: 2px; }
 /* guided mode covers the page: nothing to scroll into behind it */
 body.guiding { overflow: hidden; }
 body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
@@ -960,7 +973,7 @@ table.sbs tr.hgrp .hsum .pline { margin-bottom: 2px; }
 .hsum .hs { display: block; min-width: 0; }
 .hsum .hs1 { display: grid; grid-template-columns: 82px minmax(0, 1fr); column-gap: 8px; }
 .hsum .hs1 > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hsum .hs2 { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.3; overflow-wrap: normal; }
+.hsum .hs2 { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.3; overflow-wrap: normal; white-space: normal; }
 .hsum .pline { margin-bottom: 6px; }
 
 /* comparison: level + excess in aligned columns; categories open with the same ▸ as agreement hospitals */
@@ -1261,7 +1274,7 @@ table.sbs thead th .thk { display: inline-flex; align-items: center; gap: 8px; }
 /* hospital summary: tier and excess tags in fixed columns so the excess lines up; plain text lines beneath */
 .hsum .hs1 { display: grid; grid-template-columns: 88px auto; justify-content: start; align-items: center; column-gap: 6px; }
 .hsum .hs1 .tierchip { justify-self: start; white-space: nowrap; }
-.hsum .hs2, td .hs2 { display: block; margin-top: 3px; white-space: nowrap; }
+.hsum .hs2, td .hs2 { display: block; margin-top: 3px; white-space: normal; }
 .hsum .hs1 + .hs2 { margin-top: 6px; }
 @container hsum (max-width: 200px) { .hsum .hs2 { white-space: normal; } .hsum .hs1 { grid-template-columns: auto; row-gap: 4px; } }
 
@@ -4788,6 +4801,12 @@ function render(list, anyMap, netMap, data, current) {
       const xr = b.closest('table').querySelector('#xRows'); if (xr) xr.hidden = !S.showX;
       requestAnimationFrame(() => { alignSbsHead(); alignSbsLists?.(); });
     });
+    for (const b of document.querySelectorAll('[data-rectog]')) b.addEventListener('click', () => {
+      S.recOpen = !S.recOpen; save();
+      b.setAttribute('aria-expanded', String(S.recOpen));
+      const rr = b.closest('table').querySelector('.recrows'); if (rr) rr.hidden = !S.recOpen;
+      requestAnimationFrame(() => { alignSbsHead(); alignSbsLists?.(); });
+    });
     for (const b of document.querySelectorAll('[data-hosptog]')) b.addEventListener('click', () => {
       S.hospOpen = !S.hospOpen; save();
       const t = b.closest('table');
@@ -4945,6 +4964,118 @@ function agreeNote(r) {
   return nowAg && optAg && (nowAg - optAg >= 15 || (nowAg - optAg >= 5 && optAg <= nowAg * 0.9)) ? `Fewer agreement hospitals in ${S.stateCode} than your current fund (${optAg} vs ${nowAg}): check yours is one` : '';
 }
 let onceLines = { stay: '', agree: '' }, lastTopN = 3;
+
+// ---- Each fund's track record (privatehealth.gov.au, from the Private Health Insurance Ombudsman): across all its
+// members, the share of hospital charges it covered and of in-hospital medical services with no gap, by state, beside
+// the industry result. Shown for information only: it isn't in the prices or the ranking.
+let fundStats = null;
+const statsReady = fetch('data/fundstats.json').then((r) => (r.ok ? r.json() : null)).then((s) => { fundStats = s; }).catch(() => {});
+const recShort = (code) => FUND_NAME[code] || meta?.funds?.[code]?.name || code;
+// the figures for the person's state, or Australia-wide when the fund has too few members there to report
+function fundRecord(code) {
+  const f = fundStats?.funds?.[code];
+  if (!f) return null;
+  const st = S.stateCode, ind = fundStats.industry?.byState || {};
+  if (f.byState?.[st] && ind[st]) return { f, s: f.byState[st], ind: ind[st], where: st, aus: false };
+  if (f.byState?.AUS && ind.AUS) return { f, s: f.byState.AUS, ind: ind.AUS, where: 'Australia', aus: true };
+  return null;
+}
+// 2 points either side of the industry result counts as above / below it
+const recTone = (v, avg, lowGood = false) => (v == null || avg == null ? '' : (lowGood ? avg - v : v - avg) >= 2 ? 'up' : (lowGood ? v - avg : avg - v) >= 2 ? 'dn' : '');
+const pc1 = (v) => (v == null ? '–' : `${Number(v).toFixed(1)}%`);
+const recFig = (v, avg, lowGood) => `<b class="rec-v rec-${recTone(v, avg, lowGood) || 'eq'}">${pc1(v)}</b>`;
+// funds in one group publish one set of figures (ahm with Medibank, GU Health with nib, see-u with HBF)
+const recShared = (code) => (fundStats?.funds?.[code]?.group || []).filter((c) => c !== code).map(recShort);
+// the funds whose record matters for an option: the hospital policy's fund (or the extras fund for extras only)
+function recFunds(r) {
+  const ps = r.products || [];
+  const pick = S.want === 'E' ? ps.filter((p) => p.k === 'E' || p.k === 'C') : ps.filter((p) => p.k === 'H' || p.k === 'C');
+  return [...new Set((pick.length ? pick : ps).map((p) => p.f))];
+}
+function recInfo() {
+  const asOf = fundStats?.asOf ? new Date(fundStats.asOf).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }) : '';
+  return `<span class="info" tabindex="0" role="button" aria-label="About the fund's track record">i<span class="tip" role="tooltip">Across all the fund's members in your state in the latest year published: the share of hospital charges the fund covered, and the share of in-hospital medical services (surgeons, anaesthetists and other doctors) with no gap to pay. The industry result is in brackets. They reflect each fund's agreements with hospitals and doctors and its mix of members, not your policy, and aren't in the prices or the ranking. Funds in one group report together. Source: privatehealth.gov.au (Private Health Insurance Ombudsman)${asOf ? `, ${asOf}` : ''}.</span></span>`;
+}
+// the card line: 'HBF in WA: 92.2% of hospital charges covered (90.6%) · 93.9% of medical services with no gap (88.1%)'
+function recordLine(r) {
+  if (!fundStats || !r.products?.length) return '';
+  const funds = recFunds(r).map((c) => ({ c, x: fundRecord(c) })).filter((y) => y.x);
+  if (!funds.length) return '';
+  const one = (y) => {
+    const { s, ind, where } = y.x;
+    // the seller as the card names it ('Frank (GMHBA)'): a brand's figures are its fund's
+    const pr = r.products.find((p) => p.f === y.c && (S.want === 'E' ? p.k !== 'H' : p.k !== 'E')) || r.products.find((p) => p.f === y.c);
+    const nm = `${esc(pr ? provName(pr) : recShort(y.c))} in ${esc(where)}`;
+    if (S.want === 'E') return `${nm}: ${recFig(s.extras, ind.extras)} of extras charges paid back (avg ${pc1(ind.extras)})`;
+    return `${nm}: ${recFig(s.hosp, ind.hosp)} of hospital charges covered (avg ${pc1(ind.hosp)}) · ${recFig(s.nogap, ind.nogap)} of medical services with no gap (avg ${pc1(ind.nogap)})`;
+  };
+  return `<span class="pnote rec"><span class="rec-h">Fund track record${recInfo()}</span>${funds.map((y) => `<span class="rec-l">${one(y)}</span>`).join('')}</span>`;
+}
+// Option #1's fund notably below the state's industry result on hospital charges or no-gap services while another card's
+// fund is notably above, or its complaints well above its share of members: a factual tip
+function recordTip(best, cards, rankOf) {
+  if (!fundStats || !best?.products?.length) return null;
+  const f1 = recFunds(best).map((c) => ({ c, x: fundRecord(c) })).filter((y) => y.x);
+  if (!f1.length) return null;
+  const src = `privatehealth.gov.au figures for all members${f1[0].x.aus ? ' across Australia' : ` in ${S.stateCode}`}`;
+  if (S.want !== 'E') {
+    for (const y of f1) {
+      const { s, ind } = y.x;
+      const low = [['hosp', 'hospital charges covered'], ['nogap', 'in-hospital medical services with no gap']].filter(([k]) => s[k] != null && ind[k] - s[k] >= 3);
+      if (!low.length) continue;
+      const alt = cards.filter((o) => o !== best).map((o) => ({ o, z: recFunds(o).map(fundRecord).filter(Boolean) })).find(({ z }) => z.length && z.every((zz) => low.every(([k]) => zz.s[k] != null && zz.s[k] - zz.ind[k] >= 2)));
+      const what = low.map(([k, w]) => `${pc1(s[k])} of ${w} (industry ${pc1(ind[k])})`).join(' and ');
+      return { icon: '&#9432;', h: `${esc(recShort(y.c))}'s track record is below average`, t: `${src}: ${esc(what)}.${alt ? ` Option #${rankOf(alt.o)} (${esc(recFunds(alt.o).map(recShort).join(' + '))}) is above average on ${low.length > 1 ? 'both' : 'it'}.` : ''} It reflects the fund's hospital and doctor agreements; ask your surgeon whether they use the fund's gap scheme before a planned operation.` };
+    }
+  }
+  for (const y of f1) {
+    const f = y.x.f;
+    if (f.complaints != null && f.share != null && f.share >= 1 && f.complaints >= 1.5 * f.share) {
+      return { icon: '&#9432;', h: `${esc(recShort(y.c))} draws more complaints than its size`, t: `It has ${pc1(f.share)} of health insurance members but ${pc1(f.complaints)} of complaints to the Private Health Insurance Ombudsman${f.investigated != null ? ` (${pc1(f.investigated)} of those investigated)` : ''}. Source: privatehealth.gov.au.` };
+    }
+  }
+  return null;
+}
+// the comparison table's section, folded like Hospital and Extras: a summary line per option, then one row per figure.
+// Hospital figures are for the hospital policy's fund, the extras figure for the extras fund, the rest for each fund.
+function recordRows(cols, row) {
+  if (!fundStats) return [];
+  const fundsOf = (r, kind) => {
+    const ps = r.products || [];
+    const pick = kind === 'H' ? ps.filter((p) => p.k === 'H' || p.k === 'C') : kind === 'E' ? ps.filter((p) => p.k === 'E' || p.k === 'C') : ps;
+    return [...new Set(pick.map((p) => p.f))];
+  };
+  if (!cols.some((c) => fundsOf(c.r, 'A').some((code) => fundRecord(code)))) return [];
+  const ind = fundStats.industry || {};
+  const indSt = ind.byState?.[S.stateCode] || ind.byState?.AUS || {};
+  const cell = (r, kind, fn) => {
+    const fs = fundsOf(r, kind);
+    if (!fs.length) return `<span class="no">${!(r.products || []).length ? 'No cover' : kind === 'H' ? 'No hospital cover' : kind === 'E' ? 'No extras' : '–'}</span>`;
+    const lines = fs.map((code) => { const x = fundRecord(code); const v = x ? fn(x, code) : null; return { code, v: v ?? '<span class="no">not published</span>', aus: x?.aus }; });
+    if (lines.length === 1) return `${lines[0].v}${lines[0].aus ? '<span class="sm">Australia-wide</span>' : ''}`;
+    return `<div class="hstack">${lines.map((l) => `<span class="rec-cell"><span class="sm">${esc(recShort(l.code))}:</span> ${l.v}</span>`).join('')}</div>`;
+  };
+  const byS = (k) => (x) => recFig(x.s[k], x.ind[k]);
+  const open = !!S.recOpen;
+  const sum = (r) => (S.want === 'E'
+    ? cell(r, 'E', (x) => `${recFig(x.s.extras, x.ind.extras)} <span class="hint">extras charges paid back</span>`)
+    : cell(r, 'H', (x) => `${recFig(x.s.hosp, x.ind.hosp)} <span class="hint">hospital charges</span><br>${recFig(x.s.nogap, x.ind.nogap)} <span class="hint">no-gap medical</span>`));
+  const out = [`<tr class="grp hgrp rgrp"><td><button type="button" class="hosptog" data-rectog aria-expanded="${open}"><span class="chev" aria-hidden="true"></span>Fund track record<span class="sm">all the fund's members in ${esc(S.stateCode)}: charges covered, no-gap services, complaints (government data)</span></button>${recInfo()}</td>${cols.map((c) => `<td class="${c.cls}"><div class="rsum">${sum(c.r)}</div></td>`).join('')}</tr>`];
+  const body = [];
+  if (S.want !== 'E') {
+    body.push(row(`Hospital charges covered<span class="sm">industry ${pc1(indSt.hosp)}</span>`, (r) => cell(r, 'H', byS('hosp'))));
+    body.push(row(`Medical services with no gap<span class="sm">in hospital · industry ${pc1(indSt.nogap)}</span>`, (r) => cell(r, 'H', byS('nogap'))));
+    body.push(row(`No gap, or a gap known up front<span class="sm">industry ${pc1(indSt.known)}</span>`, (r) => cell(r, 'H', byS('known'))));
+  }
+  if (S.want !== 'H') body.push(row(`Extras charges paid back<span class="sm">industry ${pc1(indSt.extras)}</span>`, (r) => cell(r, 'E', byS('extras'))));
+  body.push(row('Ombudsman complaints<span class="sm">share of complaints vs share of members (fewer is better)</span>', (r) => cell(r, 'A', (x) => (x.f.complaints == null ? null : `<b class="rec-v rec-${x.f.share != null && x.f.complaints <= x.f.share * 0.8 ? 'up' : x.f.share != null && x.f.complaints >= x.f.share * 1.5 && x.f.share >= 1 ? 'dn' : 'eq'}">${pc1(x.f.complaints)}</b> <span class="hint">of complaints, ${pc1(x.f.share)} of members</span>`))));
+  body.push(row(`Members staying a year<span class="sm">hospital cover · industry ${pc1(ind.retention)}</span>`, (r) => cell(r, 'A', (x) => recFig(x.f.retention, ind.retention))));
+  body.push(row(`Benefits paid out<span class="sm">share of premiums · industry ${pc1(ind.benefits)}</span>`, (r) => cell(r, 'A', (x) => recFig(x.f.benefits, ind.benefits))));
+  body.push(row(`Running costs<span class="sm">share of premiums · industry ${pc1(ind.mgmt)}</span>`, (r) => cell(r, 'A', (x) => recFig(x.f.mgmt, ind.mgmt, true))));
+  body.push(row('Business structure', (r) => cell(r, 'A', (x, code) => (x.f.structure ? `${x.f.structure === 'not-for-profit' ? 'Not-for-profit' : 'For-profit'}${recShared(code).length ? ` <span class="hint">(reports with ${esc(recShared(code).join(', '))})</span>` : ''}` : null))));
+  out.push(`</tbody><tbody class="recrows"${open ? '' : ' hidden'}>`, ...body, '</tbody><tbody>');
+  return out;
+}
 function card(r, i, anyMap, netMap, rowsShown = {}) {
   const k = keyOf(r);
   const other = S.preferred ? anyMap.get(k) : netMap.get(k);
@@ -4952,7 +5083,7 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
   const ex = r.extras;
   const hp = r.products.find((x) => x.h);
   // labels in fixed rows (tier, more/less, excess, same-day, children, other) so like sits beside like on every card
-  const lab = { tier: [], cover: [], waive: [], other: [] };
+  const lab = { tier: [], cover: [], waive: [], rec: [], other: [] };
   const pills = { push: (...x) => lab.other.push(...x) };
   // the same labels on every card: tier, more/less cover than now, excess (per partner for separate policies)
   const parts = hospParts(r).filter((x) => x.p);
@@ -5021,6 +5152,8 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
     // fewer agreement hospitals in the state than the fund held now (agreement hospitals keep gaps low)
     { const an = agreeNote(r); if (an && an !== onceLines.agree) lab.waive.push(`<span class="pnote muted">${esc(an)}</span>`); }
   }
+  // the fund's track record in the state (government data; not in the price or ranking)
+  { const rl = recordLine(r); if (rl) lab.rec.push(rl); }
   // the annual limit on their main kind of extras (the one they spend most on)
   if (S.want !== 'H' && !r.split) { const ml = mainLimit(r); if (ml) lab.waive.push(`<span class="pnote muted">${esc(ml)}</span>`); }
   if (S.want !== 'H' && !r.split && mentalHealthUser()) { const pl = psychLine(r); if (pl) lab.waive.push(`<span class="pnote muted">${esc(pl)}</span>`); }
@@ -5160,6 +5293,7 @@ function footer() {
   $('footer').innerHTML = `
     <div><b>Data:</b> premiums, limits and published benefits from the Australian Government's PrivateHealth.gov.au data (extract ${esc(d)}, CC BY 3.0 AU), every policy open to new members from the ${Object.entries(meta?.funds || {}).filter(([f, m]) => m.type === 'Open' && !CORPORATE_ONLY.includes(f)).length || 25} funds anyone can join, including their partner brands. Funds limited to members of a group (${esc((meta?.excludedRestricted || []).join(', ') || 'e.g. Defence Health, Police Health, Teachers Health')}), corporate-only funds and policies (e.g. GU Health) and overseas-visitor cover are left out of the rankings; corporate and members-only policies can still be picked as your existing cover.</div>
     <div><b>How it works:</b> every policy open to new members in your state is priced for your household: premiums after your government rebate (and any age-based discount or Lifetime Health Cover loading), plus what you'd still pay yourself for the services you entered after what each policy pays back, any hospital excess for planned stays, and the Medicare levy surcharge if you'd go without hospital cover. Waiting periods are applied in Year 1. Options are ranked on that yearly total, for your usage, not an average member's.</div>
+    <div><b>Fund track record:</b> each fund's share of hospital charges covered and of in-hospital medical services with no gap, by state, with its Ombudsman complaints, member retention, benefits paid and running costs, from privatehealth.gov.au (Private Health Insurance Ombudsman${fundStats?.asOf ? `, retrieved ${esc(new Date(fundStats.asOf).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }))}` : ''}). They describe all the fund's members, not your policy, and are shown for information only: they don't change the prices or the ranking.</div>
     <div><b>How it's funded:</b> Cover Compass is an independent tool. It isn't paid by health funds, earns no commission and has no sponsored or paid placements: no fund can pay to be ranked higher. There's no account, and no one will phone or email you; your answers stay in your browser (or in a link you choose to share).</div>
     <div><b>Rebate:</b> rebate percentages for ${esc(REBATE.ratesPeriod)}; income thresholds for ${esc(REBATE.thresholdsYear)}. The rebate is applied after any age-based discount and isn't paid on the LHC loading.</div>
     <div><b>Not included:</b> doctors' gap fees for hospital treatment (specialist, surgeon and anaesthetist charges above the Medicare and fund benefit). These depend on your doctors and whether they use the fund's gap-cover scheme.</div>
@@ -5171,6 +5305,8 @@ function footer() {
 let hospitalsData = null; // agreement hospital names (data/hospitals.json)
 fetch('data/hospitals.json').then((r) => r.json()).then((h) => { hospitalsData = h; }).catch(() => {});
 const metaReady = fetch('data/meta.json').then((r) => r.json()).then((m) => { meta = m; footer(); }).catch(() => footer());
+// the footer names the track-record date once that file is in
+statsReady.then(() => { if (fundStats) footer(); });
 loadShared().finally(() => {
   initForm();
   if (S.optsOpen == null) S.optsOpen = false;
@@ -5192,7 +5328,7 @@ loadShared().finally(() => {
   renderPeople();
   renderHospPerson();
   syncVisibility();
-  metaReady.then(() => refreshCurrentPickers()).finally(compute);
+  Promise.all([metaReady, statsReady]).then(() => refreshCurrentPickers()).finally(compute);
   $('guideBtn').addEventListener('click', () => openGuide(0));
   // first visit (nothing saved, not a shared link): start with the questions
 });
@@ -5544,6 +5680,7 @@ function sideBySide(cur, top, q, list = top, picked = false) {
     if (xParts.length) rows.push(`</tbody><tbody id="xRows" class="xrows"${xOpen ? '' : ' hidden'}>`, ...xParts, '</tbody><tbody>');
   }
 
+  rows.push(...recordRows(cols, row));
   rows.push(grp(currentHospitals().length || currentProducts(curSets()[0]).length ? 'Waiting periods <span class="bandnote">only where longer than you have now</span>' : 'Waiting periods <span class="bandnote">on new cover</span>'));
   rows.push(row('New waiting periods', (r) => {
     if (r === cur) return '–';
@@ -5719,7 +5856,7 @@ function alignCards() {
   const rows = cards.map((c) => [...c.querySelectorAll('table.bd tr')]);
   const n = Math.max(...rows.map((r) => r.length));
   for (let i = 0; i < n; i++) same(rows.map((r) => r[i]), 'height');
-  for (const k of ['tier', 'cover', 'waive', 'other']) same(cards.map((c) => c.querySelector(`.prow[data-k="${k}"]`)));
+  for (const k of ['tier', 'cover', 'waive', 'rec', 'other']) same(cards.map((c) => c.querySelector(`.prow[data-k="${k}"]`)));
   same(cards.map((c) => c.querySelector('.pills')));
   // pills and the more/less cover box as one block, so "Waiting periods" and "Hospital cover details" line up
   // labels and notes, then the more/less cover boxes, each level across cards
@@ -7572,6 +7709,8 @@ function insightsPanel(list, cur, netMap) {
     const st = topNow.map((x) => ({ x, b: bigStatus(x, 'd881') })).filter((y) => y.b);
     if (st.length) out.push({ keep: true, icon: '&#9432;', h: 'Braces on the top options', t: `${st.map((y) => `Option #${rankOf(y.x)}: ${esc(/^Year/.test(y.b.t) ? y.b.t : lc1(y.b.t))}`).join('; ')}.${bracesWaitTxt()}` });
   }
+  // the fund's track record (privatehealth.gov.au): below the state's industry result where another card's fund is above
+  { const rt = recordTip(best, topNow.length ? topNow : list.slice(0, 3), rankOf); if (rt) out.push(rt); }
   // never empty: how #1 adds up
   if (!out.length) {
     const back = best.extras?.totalBenefit || 0, fees = best.extras?.totalFees || 0;
