@@ -275,6 +275,10 @@ details.group[open] > summary::after { transform: rotate(90deg); }
 .presets .rndbtn { background: #6d28d9; border-color: #6d28d9; color: #fff; }
 .presets .rndbtn:hover { background: #5b21b6; border-color: #5b21b6; color: #fff; }
 .viewacts .testbtn { color: #6d28d9; font-weight: 600; } /* TESTING ONLY: Copy settings */
+.trkswitch { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--ink, #1f2937); cursor: pointer; }
+.trkswitch input { width: 16px; height: 16px; accent-color: #1f7a4d; }
+.cardtot .trkadj { display: block; font-size: 12.5px; color: #4b5563; margin-top: 2px; }
+.cardtot .trkadj .sm { color: #6b7280; }
 .presets button:disabled { opacity: .6; cursor: progress; }
 .preset-note { margin: 0; font-size: 13px; background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; }
 details.hosp-list > summary { cursor: pointer; list-style: none; }
@@ -1787,6 +1791,13 @@ const STATE_AMBULANCE = {
 // published 'medical services with no gap' figure for the state (privatehealth.gov.au); 87.4% across the industry.
 const DOCTOR_GAP = { perService: 271, servicesPerStay: 8, birthPerService: 804, servicesPerBirth: 6 };
 
+// Opt-in "Count each fund's track record" ranking (off by default). A ranking-only yearly amount per option: for each
+// hospital fund, $20 for every percentage point it sits below the state's industry result on hospital charges covered
+// and on no-gap medical services (and $20 off for every point above), capped at $400 either way per fund, weighted by
+// who it covers; +$100 when the fund draws 1.5x or more its share of Ombudsman complaints (funds with 1%+ of members).
+// Extras only: $10 a point on extras charges paid back, capped at $200. Never added to prices or savings.
+const TRACK_RANK = { perPoint: 20, cap: 400, extrasPerPoint: 10, extrasCap: 200, complaintsRatio: 1.5, complaintsMinShare: 1, complaintsAdd: 100 };
+
 // Starting points for common situations. Typical usage patterns (not statistical averages) — the person
 // edits everything after picking one. Usage is per person: 0 = you, 1 = partner, then children.
 const PRESETS = [
@@ -2893,6 +2904,26 @@ function doctorGaps(p, stays, docGap) {
 }
 
 /**
+ * Ranking-only track record amount for one option (TRACK_RANK). funds: [{ w (share of the people it covers, 0-1),
+ * s: the fund's figures { hosp, nogap, extras } (percent), ind: the industry result, complaints, share (percent) }].
+ * skipNoGap: the no-gap share already prices the estimated doctors' gaps in the totals. Positive = counts against.
+ * Returns { total, parts: [{ adj, pts, complaints }] } (rounded to dollars).
+ */
+function trackRecordAdjust(funds, { extrasOnly = false, skipNoGap = false } = {}) {
+  const T = TRACK_RANK;
+  const parts = (funds || []).map((x) => {
+    const d = (k) => (x.s?.[k] != null && x.ind?.[k] != null ? x.s[k] - x.ind[k] : 0);
+    const pts = extrasOnly ? d('extras') : d('hosp') + (skipNoGap ? 0 : d('nogap'));
+    const per = extrasOnly ? T.extrasPerPoint : T.perPoint, cap = extrasOnly ? T.extrasCap : T.cap;
+    const base = Math.max(-cap, Math.min(cap, -pts * per));
+    const complaints = x.share >= T.complaintsMinShare && x.complaints >= T.complaintsRatio * x.share ? T.complaintsAdd : 0;
+    const w = x.w ?? 1;
+    return { adj: Math.round((base + complaints) * w), pts: Math.round(pts * 10) / 10, complaints: complaints > 0, w };
+  });
+  return { total: parts.reduce((t, x) => t + x.adj, 0), parts };
+}
+
+/**
  * Excess and co-payments for hospital stays by several people.
  * stays: [{ person, count, nights, child }]. The excess is capped per person (PerPerson) and then for the
  * whole policy (PerPolicy / PerYear); waived for children where the policy waives it for dependants.
@@ -3428,6 +3459,7 @@ function initForm() {
   if (S.randomNote || S.savedNote) { $('presetNote').textContent = S.randomNote || S.savedNote; $('presetNote').hidden = false; }
   $('resetAll').addEventListener('click', resetAll);
   document.addEventListener('click', (e) => { if (e.target.closest('[data-psychplan]')) { S.psychPlan = S.psychPlan === false; changed(); } });
+  document.addEventListener('change', (e) => { if (e.target.matches?.('[data-trackrank]')) { S.trackRank = e.target.checked; changed(); } });
   // phones: cards after Option #1 open with the headline only; "Show details" opens the rest
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-cardmore]'); if (!b) return; const c = b.closest('.card'); const o = c.classList.toggle('open'); b.setAttribute('aria-expanded', String(o)); b.textContent = o ? 'Hide details' : 'Show details'; });
   $('xpresets').innerHTML = EXTRAS_PRESETS.map((p) => `<button type="button" data-id="${p.id}" title="${esc(p.desc)}">${esc(p.label)}</button>`).join('');
@@ -4393,6 +4425,13 @@ async function compute() {
       if (alt && list[0].total - alt.total >= 50 && (self == null || alt.total <= self + 0.5)) xOnlyHint = { r: alt, save: list[0].total - alt.total };
     }
   }
+  // opt-in: rank with each fund's track record (a ranking-only amount; the costs shown stay real)
+  for (const r of list) delete r.recAdj;
+  if (trackOn() && list.length) {
+    trackGapsOn = list.some((r) => gapsOf(r) > 0);
+    for (const r of list) r.recAdj = recordAdjustParts(r)?.total || 0;
+    list = [...list].sort((a, b) => rankKey(a) - rankKey(b) || a.total - b.total);
+  }
   const current = evaluateCurrent(true);
   if (current && months) {
     applyBabyUpgrade(current.r, months, up);
@@ -4830,10 +4869,10 @@ function render(list, anyMap, netMap, data, current) {
   }
   // what happens when the baby arrives: once per page (not on every card), whatever cover is held now
   for (const t of newbornNotes(top)) parts.push(`<div class="notice">${t}</div>`);
-  const roleWords = { cheap: 'the cheapest', rec: 'our best-value pick', up: 'an upgrade that still costs less than you pay now', alt1: top.some((t) => cardRole.get(t) === 'rec' && list.indexOf(t) < list.indexOf(top.find((x) => cardRole.get(x) === 'alt1'))) ? 'the runner-up (another genuinely different option)' : 'the runner-up (the cheapest genuinely different option)', alt2: 'the 2nd runner-up' };
+  const roleWords = { cheap: trackOn() && list[0] && !realCheapest(list[0], list) ? 'the top ranked once fund track records are counted' : 'the cheapest', rec: 'our best-value pick', up: 'an upgrade that still costs less than you pay now', alt1: top.some((t) => cardRole.get(t) === 'rec' && list.indexOf(t) < list.indexOf(top.find((x) => cardRole.get(x) === 'alt1'))) ? 'the runner-up (another genuinely different option)' : 'the runner-up (the cheapest genuinely different option)', alt2: 'the 2nd runner-up' };
   const roles = top.map((r) => roleWords[cardRole.get(r)]).filter(Boolean);
   const rolesTxt = roles.length > 1 ? `${roles.slice(0, -1).join(', ')} and ${roles[roles.length - 1]}` : roles[0] || '';
-  parts.push(`<div class="tophead"><h2>${top.length === 1 ? 'Your best option' : `Your top ${top.length} options`}</h2><p class="toproles">${rolesTxt ? `${cap1(rolesTxt)}.` : ''}</p>${rankY1Offered || bracesUsed() ? `<div class="rankon">${bracesStartHtml()}<span>${rankTreat ? `<b>Ranked over the braces treatment:</b> braces usually take about 2 years, so each total is the average a year over Year 1 (when a new policy's waiting period means braces aren't paid) and Year 2. Some funds won't pay for a treatment that started during the wait at all: ask before you join. ${bracesStart() === 'started' && bracesPaidNow() ? 'Your current fund keeps paying for treatment already under way; a new fund may count what was already claimed against its lifetime limit. ' : ''}Braces benefits stop when the treatment ends, so compare again then.` : rankY1 ? `<b>Ranked on your first year:</b> waiting periods mean some of the services you entered won’t be paid by a new policy this year.${(() => { const no = S.want !== 'H' ? bigItems().filter((id) => bigStatus(list[0], id)?.none) : []; return no.length ? ` So the cheapest options this year don’t cover ${esc(no.map(bigName).join(' or ').toLowerCase())} at all. Choose <b>From Year 2</b> to rank the policies that pay for ${no.length === 1 ? 'it' : 'them'} once the wait is served.` : ''; })()}` : `<b>Ranked from Year 2:</b> as if waiting periods were already served.${mustShown.length ? ` ${mustShown.every((id) => (id === 'd881' ? bracesPaidNow() : servedCategories().includes(CATALOGUE.find((c) => c.id === id)?.cat))) ? `Your current cover already pays for ${esc(mustShown.map(bigName).join(' and ').toLowerCase())}: a new policy pays that much straight away, and only the part above it waits.` : `${bracesUsed() && bracesStart() === 'later' && mustShown.includes('d881') ? 'Braces starting in a year or more: a 12-month wait is served by then, so a new policy pays from the start of treatment. Watch for policies with a longer wait (each card says).' : `No new policy pays for ${esc(mustShown.map(bigName).join(' or ').toLowerCase())} until its waiting period is served, so Year 1 costs more than later years whichever you choose: each card shows how much.`}`}` : ''}`}</span><span class="seg" role="group" aria-label="Rank on">${bracesUsed() && bracesStart() !== 'later' ? `<button type="button" data-rankon="treat" aria-pressed="${rankTreat}">Over the treatment</button>` : ''}<button type="button" data-rankon="y1" aria-pressed="${rankY1}">Year 1</button><button type="button" data-rankon="ongoing" aria-pressed="${!rankY1 && !rankTreat}">From Year 2</button></span></div>` : ''}<p>From ${list.length.toLocaleString('en-AU')} ${esc(COVER_LABEL[effCover()]?.toLowerCase() || '')} option${list.length === 1 ? '' : 's'} in ${esc(S.stateCode)}${mustShown.length && list.some((r) => mustShown.every((id) => (r.extras?.lines || []).some((x) => x.id === id && x.covered))) ? ` that cover ${esc(mustShown.map(bigName).join(' and ').toLowerCase())}` : ''}, ranked by what you'd really pay in a year: premiums after your rebate plus your share of the services you use.${current ? (noCoverNow ? ' Savings are against having no cover.' : ' Savings are against your existing cover.') : ''}</p></div>`);
+  parts.push(`<div class="tophead"><h2>${top.length === 1 ? 'Your best option' : `Your top ${top.length} options`}</h2><p class="toproles">${rolesTxt ? `${cap1(rolesTxt)}.` : ''}</p>${rankY1Offered || bracesUsed() ? `<div class="rankon">${bracesStartHtml()}<span>${rankTreat ? `<b>Ranked over the braces treatment:</b> braces usually take about 2 years, so each total is the average a year over Year 1 (when a new policy's waiting period means braces aren't paid) and Year 2. Some funds won't pay for a treatment that started during the wait at all: ask before you join. ${bracesStart() === 'started' && bracesPaidNow() ? 'Your current fund keeps paying for treatment already under way; a new fund may count what was already claimed against its lifetime limit. ' : ''}Braces benefits stop when the treatment ends, so compare again then.` : rankY1 ? `<b>Ranked on your first year:</b> waiting periods mean some of the services you entered won’t be paid by a new policy this year.${(() => { const no = S.want !== 'H' ? bigItems().filter((id) => bigStatus(list[0], id)?.none) : []; return no.length ? ` So the cheapest options this year don’t cover ${esc(no.map(bigName).join(' or ').toLowerCase())} at all. Choose <b>From Year 2</b> to rank the policies that pay for ${no.length === 1 ? 'it' : 'them'} once the wait is served.` : ''; })()}` : `<b>Ranked from Year 2:</b> as if waiting periods were already served.${mustShown.length ? ` ${mustShown.every((id) => (id === 'd881' ? bracesPaidNow() : servedCategories().includes(CATALOGUE.find((c) => c.id === id)?.cat))) ? `Your current cover already pays for ${esc(mustShown.map(bigName).join(' and ').toLowerCase())}: a new policy pays that much straight away, and only the part above it waits.` : `${bracesUsed() && bracesStart() === 'later' && mustShown.includes('d881') ? 'Braces starting in a year or more: a 12-month wait is served by then, so a new policy pays from the start of treatment. Watch for policies with a longer wait (each card says).' : `No new policy pays for ${esc(mustShown.map(bigName).join(' or ').toLowerCase())} until its waiting period is served, so Year 1 costs more than later years whichever you choose: each card shows how much.`}`}` : ''}`}</span><span class="seg" role="group" aria-label="Rank on">${bracesUsed() && bracesStart() !== 'later' ? `<button type="button" data-rankon="treat" aria-pressed="${rankTreat}">Over the treatment</button>` : ''}<button type="button" data-rankon="y1" aria-pressed="${rankY1}">Year 1</button><button type="button" data-rankon="ongoing" aria-pressed="${!rankY1 && !rankTreat}">From Year 2</button></span></div>` : ''}<p>From ${list.length.toLocaleString('en-AU')} ${esc(COVER_LABEL[effCover()]?.toLowerCase() || '')} option${list.length === 1 ? '' : 's'} in ${esc(S.stateCode)}${mustShown.length && list.some((r) => mustShown.every((id) => (r.extras?.lines || []).some((x) => x.id === id && x.covered))) ? ` that cover ${esc(mustShown.map(bigName).join(' and ').toLowerCase())}` : ''}, ranked by what you'd really pay in a year: premiums after your rebate plus your share of the services you use.${trackOn() ? ' <b>Ranked with fund track record:</b> each option\'s place also counts a small ranking-only amount for its fund\'s record (shown on each card); the costs and savings shown are still what you\'d really pay.' : ''}${current ? (noCoverNow ? ' Savings are against having no cover.' : ' Savings are against your existing cover.') : ''}</p>${fundStats && list.length > 1 ? `<label class="trkswitch"><input type="checkbox" data-trackrank${S.trackRank ? ' checked' : ''}> Count each fund's track record ${trackSwitchInfo()}</label>` : ''}</div>`);
   // a child's what-ifs only when children are on the policy
   const scens = SCENARIOS.filter((x) => (x.child ? kidsCovered() && hasKids() && S.want !== 'H' : (x.usage && S.want !== 'H') || (x.stay && S.want !== 'E')));
   const on = new Set(S.scen || []);
@@ -5081,25 +5120,68 @@ function recEdge(r) {
   const one = (x) => (S.want === 'E' ? (x.s.extras ?? x.ind.extras) - x.ind.extras : ((x.s.hosp ?? x.ind.hosp) - x.ind.hosp) + ((x.s.nogap ?? x.ind.nogap) - x.ind.nogap));
   return Math.min(...xs.map(one));
 }
-// A per-option yearly adjustment from the fund's record, for an opt-in "count the track record" ranking. Not used yet: 0.
-function recordAdjust(r) { return 0; } // eslint-disable-line no-unused-vars
+// The opt-in "Count each fund's track record" ranking (TRACK_RANK): a ranking-only yearly amount per option. Each hospital
+// fund counts for the people its policy covers (separate policies: one adult, plus the children on the policy that has
+// them); extras only: the extras funds. The no-gap share is skipped when the totals already carry estimated doctors' gaps.
+const trackOn = () => !!S.trackRank && !!fundStats;
+let trackGapsOn = false; // the totals carry estimated doctors' gaps: the no-gap share isn't counted twice
+function recordAdjustParts(r, gapsOn = trackGapsOn) {
+  if (!fundStats || !r?.products?.length) return null;
+  const extrasOnly = S.want === 'E';
+  const item = (code, w) => { const x = fundRecord(code); return x ? { code, w, s: x.s, ind: x.ind, complaints: x.f.complaints, share: x.f.share } : null; };
+  let items;
+  if (r.split && !extrasOnly) {
+    const ppl = r.split.map((x) => 1 + (x.products.some((p) => p.cv === 'SP' || p.cv === 'F') ? Math.max(0, people().length - 2) : 0));
+    const all = ppl.reduce((t, n) => t + n, 0) || 1;
+    items = r.split.flatMap((x, i) => { const fs = recFunds(x); return fs.map((c) => item(c, ppl[i] / all / fs.length)); });
+  } else {
+    const fs = recFunds(r);
+    items = fs.map((c) => item(c, 1 / fs.length));
+  }
+  items = items.filter(Boolean);
+  if (!items.length) return null;
+  const out = trackRecordAdjust(items, { extrasOnly, skipNoGap: gapsOn });
+  out.items = items;
+  return out;
+}
+function recordAdjust(r) { return trackOn() ? (r?.recAdj ?? recordAdjustParts(r)?.total ?? 0) : 0; }
+// the option's place in the ranking: its real yearly cost plus (when switched on) the track record amount
+const rankKey = (r) => r.total + (trackOn() ? r.recAdj || 0 : 0);
+// with the track record counted, Option #1 may not be the cheapest: is this option (one of) the cheapest by real cost?
+const realCheapest = (r, list = lastList) => !list?.length || r.total <= Math.min(...list.slice(0, 400).map((x) => x.total)) + 0.5;
+// "+$80" / "−$60" / "none"
+// "$40 a year more" / "$40 a year less" / "about the same" against Option #1 (with the track record counted, an option
+// further down the ranking can cost less)
+const vsMore = (a, b, order = 'yearMore') => { const d = rd(a.total, b.total); if (Math.abs(d) < 1) return 'about the same'; const v = fmt(Math.abs(d)), w = d > 0 ? 'more' : 'less'; return order === 'moreYear' ? `${v} ${w} a year` : `${v} a year ${w}`; };
+const adjTxt = (v) => (Math.abs(v) < 1 ? 'none' : `${v > 0 ? '+' : '\u2212'}${fmt(Math.abs(v))}`);
+function recAdjExplain(r) {
+  const x = recordAdjustParts(r);
+  if (!x) return 'No published figures for this fund: no adjustment.';
+  const what = S.want === 'E' ? 'extras charges paid back' : `hospital charges covered${trackGapsOn ? ' (no-gap doctors are already in the estimated gaps)' : ' plus no-gap doctors'}`;
+  return x.items.map((it, i) => `${recShort(it.code)}: ${x.parts[i].pts > 0 ? '+' : ''}${x.parts[i].pts} points on ${what} against the ${S.stateCode} industry result${x.parts[i].complaints ? ', and well above its share of complaints' : ''}${it.w < 0.999 ? ` (weighted for the share of your household it covers)` : ''} → ${adjTxt(x.parts[i].adj)}`).join('; ');
+}
 // Near ties (within $150 a year, or 2% if that's less): a clearly better fund record (3+ points combined) decides
 const tieGap = (r) => Math.min(150, Math.max(60, 0.02 * (r?.total || 0)));
 // clearly better: above the industry result, 3+ points ahead of the other option combined, and not behind it by more
 // than a point on either figure
 function recBetter(a, b) {
   if (!(recEdge(a) >= 1 && recEdge(a) - recEdge(b) >= 3)) return false;
-  const xa = recFunds(a).map(fundRecord).filter(Boolean)[0], xb = recFunds(b).map(fundRecord).filter(Boolean)[0];
+  const xa = weakestRec(a), xb = weakestRec(b);
   if (!xa || !xb) return true;
   return (S.want === 'E' ? ['extras'] : ['hosp', 'nogap']).every((k) => xa.s[k] == null || xb.s[k] == null || xa.s[k] >= xb.s[k] - 1);
+}
+// the weakest of an option's funds (the one recEdge counts), so the figures quoted match the comparison
+function weakestRec(r) {
+  const one = (x) => (S.want === 'E' ? (x.s.extras ?? x.ind.extras) - x.ind.extras : ((x.s.hosp ?? x.ind.hosp) - x.ind.hosp) + ((x.s.nogap ?? x.ind.nogap) - x.ind.nogap));
+  return recFunds(r).map(fundRecord).filter(Boolean).sort((a, b) => one(a) - one(b))[0] || null;
 }
 // the reason line for a card chosen on its fund's record: "Its fund pays more of members' hospital bills than most in WA"
 const recTie = new Map();
 function recTieLine(r) {
-  const x = recFunds(r).map(fundRecord).filter(Boolean)[0];
+  const x = weakestRec(r);
   if (!x) return '';
   const other = recTie.get(r);
-  const y = other ? recFunds(other).map(fundRecord).filter(Boolean)[0] : null;
+  const y = other ? weakestRec(other) : null;
   const n = other ? lastList.indexOf(other) + 1 : 0;
   const where = x.aus ? 'Australia' : S.stateCode;
   const pc = (v) => `${Math.round(v)}%`;
@@ -5136,6 +5218,10 @@ function recFunds(r) {
   const ps = r.products || [];
   const pick = S.want === 'E' ? ps.filter((p) => p.k === 'E' || p.k === 'C') : ps.filter((p) => p.k === 'H' || p.k === 'C');
   return [...new Set((pick.length ? pick : ps).map((p) => p.f))];
+}
+function trackSwitchInfo() {
+  const T = TRACK_RANK;
+  return `<span class="info" tabindex="0" role="button" aria-label="About counting the track record">i<span class="tip" role="tooltip">Adds a small yearly amount for funds that pay less of members' hospital bills than the state average (and takes a little off for funds that pay more), so close calls lean towards better funds. Prices don't change. ${fmt(T.perPoint)} a year for each percentage point below or above the ${esc(S.stateCode)} industry result on hospital charges covered and on no-gap doctors (up to ${fmt(T.cap)} either way per fund; the no-gap share is skipped when it's already in the estimated doctors' gaps), plus ${fmt(T.complaintsAdd)} for a fund with ${T.complaintsRatio} times its share of Ombudsman complaints or more. Extras only: ${fmt(T.extrasPerPoint)} a point on extras charges paid back. It only changes the order: every cost and saving shown stays what you'd really pay.</span></span>`;
 }
 function recInfo() {
   const asOf = fundStats?.asOf ? new Date(fundStats.asOf).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }) : '';
@@ -5767,6 +5853,8 @@ function sideBySide(cur, top, q, list = top, picked = false) {
     const d = rd(r.total, cur.total);
     return Math.abs(d) < 1 ? 'Same' : d < 0 ? `<span class="save">${fmt(-d)} less</span>` : `<span class="cost">${fmt(d)} more</span>`;
   }, 'num'));
+  // opt-in track record ranking: the amount each option carries in the ranking (not part of the costs above)
+  if (trackOn()) rows.push(row('Track record adjustment<span class="sm">ranking only, not a cost</span>', (r) => (r === cur ? '–' : `<span title="${esc(recAdjExplain(r))}">${adjTxt(r.recAdj ?? recordAdjustParts(r)?.total ?? 0)}</span>`), 'num'));
 
   if (q.want !== 'E') {
     // one heading row that opens the hospital rows; closed, each option shows level · excess · categories
@@ -7147,7 +7235,7 @@ function settingsText() {
   part(() => `Household: ${S.stateCode}, ${coverName[S.cover] || S.cover} (comparing ${coverName[effCover()] || effCover()} cover); ${[0, 1].slice(0, adultsCount()).map((i) => `${who(i).toLowerCase()} ${S.ages[i]}${S.gender?.[i] ? ` ${S.gender[i] === 'F' ? 'female' : 'male'}` : ''}`).join(', ')}${S.kids && hasKids() ? `; ${S.kids} child${S.kids > 1 ? 'ren' : ''}` : ''}${S.cover === 'C' || S.cover === 'S' ? `; children's cover: ${{ '': 'not covered', 0: 'on your policy', 1: "on partner's policy" }[S.kidsOn ?? '']}` : ''}`);
   part(() => `Income: ${fmt(S.income)}${S.incomeTyped ? ' (typed)' : ' (band)'}${S.rebateTier !== '' && S.rebateTier != null ? `, rebate tier ${S.rebateTier}` : ''}`);
   part(() => `Wants: ${{ HE: 'hospital and extras', H: 'hospital only', E: 'extras only' }[S.want]}; funds: ${S.funds?.length ? (MAJOR_FUNDS.every((k) => S.funds.includes(k)) && S.funds.length === MAJOR_FUNDS.length ? 'major funds only' : S.funds.join(', ')) : 'all'}; one fund only: ${yn(!S.mixFunds)}; separate policies allowed: ${yn(S.split)}; preferred providers: ${yn(S.preferred)}`);
-  part(() => `Ranking: ${S.rankOn || 'auto'}${S.bracesStart ? `; braces start: ${S.bracesStart}` : ''}${S.psychPlan === false ? '; no Medicare mental health plan' : ''}`);
+  part(() => `Ranking: ${S.rankOn || 'auto'}${S.trackRank ? '; fund track record counted' : ''}${S.bracesStart ? `; braces start: ${S.bracesStart}` : ''}${S.psychPlan === false ? '; no Medicare mental health plan' : ''}`);
   part(() => curSets().filter((set) => !set.partner || partnerSeparate()).map((set) => {
     const ps2 = currentProducts(set);
     const st = set.st;
@@ -7256,7 +7344,8 @@ function outlayInfo(r) {
   if (r.treat && r.total - r.treat.y2 >= 1) parts.push(`waiting periods in Year 1 (${fmt(r.treat.y1 - r.treat.y2)}, averaged over the 2 years) ${fmt(rd(r.total, r.treat.y2))}`);
   return `<span class="info" tabindex="0" role="button" aria-label="How this adds up">i<span class="tip" role="tooltip">
     <span class="trow"><b class="dot p"></b>Premiums after rebate<b>${fmt(prem)}</b></span><small>${fmtc(prem / 12)} a month</small>
-    <span class="trow"><b class="dot o"></b>Out-of-pocket<b>${fmt(oop)}</b></span><small>${esc(parts.join(', ') || 'none')}</small></span></span>`;
+    <span class="trow"><b class="dot o"></b>Out-of-pocket<b>${fmt(oop)}</b></span><small>${esc(parts.join(', ') || 'none')}</small>${trackOn() && r.recAdj != null ? `
+    <span class="trow">Track record adjustment<b>${adjTxt(r.recAdj)}</b></span><small>Ranking only: not part of what you pay. ${esc(recAdjExplain(r))}</small>` : ''}</span></span>`;
 }
 function costBlock(r, compact) {
   const prem = r.premium.net;
@@ -7789,7 +7878,7 @@ function insightsPanel(list, cur, netMap) {
   // one fund for both
   if (best.mixed && !best.split) {
     const one = near.find((r) => !r.mixed && !r.split && !r.noExtras && r.products.length);
-    if (one && !topNow.includes(one)) out.push({ icon: '&#9679;', h: 'Prefer one fund?', t: `Best single fund: Option #${rankOf(one)}, ${fmt(rd(one.total, best.total))} more a year.` });
+    if (one && !topNow.includes(one)) out.push({ icon: '&#9679;', h: 'Prefer one fund?', t: `Best single fund: Option #${rankOf(one)}, ${vsMore(one, best, 'moreYear')}.` });
   }
   // #1 skips extras because you use little: name the cheapest way to have extras anyway (high in the list)
   // no extras in #1, or no extras services picked: say what the cheapest extras cover costs
@@ -7803,7 +7892,7 @@ function insightsPanel(list, cur, netMap) {
       const what = `${ex ? `${esc(policyLabel(ex))}${prem >= 1 ? ` at ${fmt(prem)} a year (${fmt(prem / 12)} a month)` : ''}` : esc(plainName(wx))}`;
       out.splice(cur ? 1 : 0, 0, wx === best
         ? { icon: '&#43;', h: 'Cheapest extras cover', t: `Option #1 already includes it: ${what}.` }
-        : { icon: '&#43;', h: `Want extras anyway? Option #${rankOf(wx)} is the cheapest with them`, t: `${what}${Math.abs(wx.total - best.total - prem) >= 1 ? `; ${fmt(rd(wx.total, best.total))} more a year than Option #1 all up` : ''}${back >= 1 ? `, with ${fmt(back)} back on what you use` : ''}.` });
+        : { icon: '&#43;', h: `Want extras anyway? Option #${rankOf(wx)} is the cheapest with them`, t: `${what}${Math.abs(wx.total - best.total - prem) >= 1 ? `; ${vsMore(wx, best, 'moreYear')} than Option #1 all up` : ''}${back >= 1 ? `, with ${fmt(back)} back on what you use` : ''}.` });
     }
   }
   // Lifetime Health Cover: the deadline (28-31 with no hospital cover now), or what a loading costs in dollars
@@ -7841,7 +7930,7 @@ function insightsPanel(list, cur, netMap) {
       const alt = list.find((x) => x !== best && hospParts(x).some((y) => y.p) && hospParts(x).every((y) => !y.p || y.p.h.cats.HospitalPsychiatric === 'Y'));
       // a far-down option for much more isn't a pointer: say what private psychiatric cover costs at least, instead
       const far = alt && alt.total - best.total > Math.max(500, best.total * 0.25);
-      if (alt) out.push({ keep: true, icon: '&#9888;', h: 'Private psychiatric hospital cover', t: `Option #1 ${hs.some((p) => p.h.cats.HospitalPsychiatric === 'R') ? 'covers psychiatric care only in a public hospital' : "doesn't cover psychiatric hospital care"}. ${far ? `Private psychiatric cover costs at least ${fmt(rd(alt.total, best.total))} a year more (Option #${rankOf(alt)}); Medicare still covers you as a public patient` : `Option #${rankOf(alt)} is the cheapest with private psychiatric cover, ${fmt(rd(alt.total, best.total))} a year more`}${currentHospitals().some((x) => x.p.h.cats.HospitalPsychiatric === 'Y') ? '' : '; adding it later has a 2-month wait (a one-off waiver can skip it if you already have hospital cover)'}.` });
+      if (alt) out.push({ keep: true, icon: '&#9888;', h: 'Private psychiatric hospital cover', t: `Option #1 ${hs.some((p) => p.h.cats.HospitalPsychiatric === 'R') ? 'covers psychiatric care only in a public hospital' : "doesn't cover psychiatric hospital care"}. ${far ? `Private psychiatric cover costs at least ${vsMore(alt, best)} (Option #${rankOf(alt)}); Medicare still covers you as a public patient` : `Option #${rankOf(alt)} is the cheapest with private psychiatric cover, ${vsMore(alt, best)}`}${currentHospitals().some((x) => x.p.h.cats.HospitalPsychiatric === 'Y') ? '' : '; adding it later has a 2-month wait (a one-off waiver can skip it if you already have hospital cover)'}.` });
     }
   }
   // 65+: cataracts and joint replacements are the commonest planned operations; say when Option #1 leaves them out
@@ -8835,7 +8924,7 @@ function pickRecommended(list) {
   const basePts = score(best);
   // far enough down to get past near-identical options (separate policies come in many combinations)
   for (const [k, r] of list.slice(1, 400).entries()) {
-    if (r.total - best.total > budget) break;
+    if (r.total - best.total > budget) { if (trackOn()) continue; break; }
     if (!ok(r)) continue;
     // far down the list it must at least hold up when usage changes (worst rank in the top 20)
     if (k + 2 > 30 && worstRank(r) > 20) continue;
@@ -9209,14 +9298,14 @@ function extrasCovered(r) {
 function cardBadges(r) {
   const list = lastList;
   const b = [];
-  if (r === list[0]) b.push('<span class="badge cheap">&#9733; Cheapest</span>');
+  if (r === list[0]) b.push(trackOn() && !realCheapest(r, list) ? '<span class="badge cheap" title="First once each fund\'s track record is counted">&#9733; Top ranked</span>' : '<span class="badge cheap">&#9733; Cheapest</span>');
   if (recPick && r === recPick.r) b.push('<span class="badge rec">&#9733; Best value</span>');
   if (upPick && r === upPick.r) b.push('<span class="badge up">&#11014; Upgrade option</span>');
   const curR = lastRender?.[4]?.r;
   if (curR && curR.products.length && r === list[0] && isUpgradeOn(r, curR)) b.push('<span class="badge upmini">Also an upgrade on your cover</span>');
   // badges and the saving at the top; the reasons go below the policy boxes
   // badges, then the year's total (breakdown behind the "i"), then the saving
-  const tot = `<div class="cardtot"><span class="nowlbl">${rankTreat && r.treat ? 'Your cost a year over the 2-year braces treatment' : rankY1 ? 'Your cost in Year 1' : (firstOf(r) ?? r.total) - r.total >= 20 ? 'Your yearly cost once waiting periods are served' : 'Your yearly cost'}</span><span class="cardtot-n"><b class="nowbig">${fmt(r.total)}</b>${outlayInfo(r)}</span><span class="rankline">${(() => { const i = list.indexOf(r), n = list.length.toLocaleString('en-AU'); if (!i) return list.length === 1 ? 'Option #1 · the only option that fits' : `Option #1 · the cheapest of ${n}`; const d = r.total - list[0].total; return `Option #${i + 1} of ${n} · ${rd(r.total, list[0].total) >= 1 ? `${fmt(rd(r.total, list[0].total))} more than Option #1` : 'costs the same as Option #1'}`; })()}</span>${!curNow && yr1(r) ? `<span class="yr1">Year 1: ${fmt(yr1(r))} (waiting periods)</span>` : ''}${!curNow && yr2(r) != null && Math.abs(yr2(r) - r.total) >= 1 ? `<span class="yr2">From Year 2: ${fmt(yr2(r))} a year</span>` : ''}</div>`;
+  const tot = `<div class="cardtot"><span class="nowlbl">${rankTreat && r.treat ? 'Your cost a year over the 2-year braces treatment' : rankY1 ? 'Your cost in Year 1' : (firstOf(r) ?? r.total) - r.total >= 20 ? 'Your yearly cost once waiting periods are served' : 'Your yearly cost'}</span><span class="cardtot-n"><b class="nowbig">${fmt(r.total)}</b>${outlayInfo(r)}</span><span class="rankline">${(() => { const i = list.indexOf(r), n = list.length.toLocaleString('en-AU'); if (!i) return list.length === 1 ? 'Option #1 · the only option that fits' : trackOn() && !realCheapest(r, list) ? `Option #1 of ${n} · ranked with fund track record` : `Option #1 · the cheapest of ${n}`; const d = rd(r.total, list[0].total); return `Option #${i + 1} of ${n} · ${d >= 1 ? `${fmt(d)} more than Option #1` : d <= -1 ? `${fmt(-d)} less than Option #1` : 'costs the same as Option #1'}`; })()}</span>${trackOn() ? `<span class="trkadj" title="${esc(recAdjExplain(r))}">Track record adjustment: ${adjTxt(r.recAdj || 0)} <span class="sm">(ranking only)</span></span>` : ''}${!curNow && yr1(r) ? `<span class="yr1">Year 1: ${fmt(yr1(r))} (waiting periods)</span>` : ''}${!curNow && yr2(r) != null && Math.abs(yr2(r) - r.total) >= 1 ? `<span class="yr2">From Year 2: ${fmt(yr2(r))} a year</span>` : ''}</div>`;
   // with existing cover, the saving leads and the total sits under it, smaller
   const sb = saveBadge(r);
   const top = (x) => `<div class="cardtop${sb ? ' savefirst' : ''}"><div class="badges">${x.join('')}</div>${sb ? sb + tot : tot}</div>`;
@@ -9234,7 +9323,7 @@ function cardBadges(r) {
   }
   if (recPick && r === recPick.r) {
     const pros = recPros(r, list[0], topNow.filter((x) => x !== r));
-    const head = r === list[0] || r.total <= list[0].total + 0.5 ? 'Cheapest, and:' : `${fmt(rd(r.total, list[0].total))} more ${rankY1 ? 'in Year 1' : rankTreat && r.treat ? 'a year over the treatment' : 'a year'}, but:`;
+    const head = (r === list[0] || r.total <= list[0].total + 0.5) && realCheapest(r, list) ? 'Cheapest, and:' : r === list[0] ? 'Top ranked with the fund track record counted, and:' : r.total < list[0].total - 0.5 ? `${fmt(rd(list[0].total, r.total))} less ${rankY1 ? 'in Year 1' : rankTreat && r.treat ? 'a year over the treatment' : 'a year'}, but ranked lower on the fund track record:` : `${fmt(rd(r.total, list[0].total))} more ${rankY1 ? 'in Year 1' : rankTreat && r.treat ? 'a year over the treatment' : 'a year'}, but:`;
     if (!pros.length && r !== list[0]) pros.push(...relevantAdds(r, list[0]).slice(0, 3).map((a) => cap1(a.t)));
     // the cheapest as best value: what that badge means (no dearer option buys enough to be worth it), never its price
     if (r === list[0] && !recPick.byRecord) pros.unshift(`No dearer option adds enough for what you use to be worth the extra`);
@@ -9983,7 +10072,7 @@ function pickUpgrade(list, cur, refs) {
   };
   let best = null;
   for (const r of list.slice(0, 250)) {
-    if (r.total >= cur.total - 0.5) break;
+    if (r.total >= cur.total - 0.5) { if (trackOn()) continue; break; }
     if (refs.includes(r) || !isUpgradeOn(r, cur)) continue;
     // #1 has no extras: an upgrade should bring them
     if (list[0].noExtras && S.want === 'HE' && r.noExtras) continue;
