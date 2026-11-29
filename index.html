@@ -4531,7 +4531,44 @@ async function compute() {
     applyBabyUpgrade(current.r, months, up);
     applyBabyUpgrade(current.other, months, up);
   }
+  // nothing left: find which of the household's own hospital requirements rule out the funds that are in
+  emptyWhy = list.length || S.want === 'E' ? null : emptyBlockers([...dataAll, ...(splitOn ? byFund(await loadState(S.stateCode, 'S')) : [])]);
   render(list, anyMap, netMap, data, current);
+}
+// When no option is left: for each adult, a single hospital requirement whose removal would let in a policy from a fund
+// that's still in (the fund list and, if on, the track record levels). [{ key, who: [i], funds: [names] }] or null.
+let emptyWhy = null;
+function emptyBlockers(all) {
+  const hq = hospitalQuery();
+  const ok = (p) => (p.k === 'H' || p.k === 'C') && (!recFilterOn() || recFundPasses(p.f));
+  const pool = all.filter(ok);
+  if (!pool.length) return null;
+  const out = new Map();
+  for (let i = 0; i < adultsCount(); i++) {
+    const r = { ...hq, ...(hq.byPerson?.[i] || {}), tierIsHint: true, byPerson: undefined };
+    if (pool.some((p) => hospitalMatches(p, r))) continue; // this person is fine on their own
+    for (const key of ['noDayExcess', 'noKidsExcess', 'maxExcess']) {
+      if (key === 'maxExcess' ? r.maxExcess == null : !r[key]) continue;
+      const pass = pool.filter((p) => hospitalMatches(p, { ...r, [key]: key === 'maxExcess' ? null : false }));
+      if (!pass.length) continue;
+      const e = out.get(key) || { key, who: [], funds: new Set(), lim: r.maxExcess };
+      e.who.push(i);
+      for (const p of pass) e.funds.add(provName(p));
+      out.set(key, e);
+    }
+  }
+  return out.size ? [...out.values()].map((e) => ({ ...e, funds: [...e.funds].sort() })) : null;
+}
+function emptyWhyHtml() {
+  if (!emptyWhy?.length) return '';
+  const whoTxt = (w) => (adultsCount() < 2 ? 'you' : w.length > 1 ? 'either of you' : w[0] === 0 ? 'you' : 'your partner');
+  const fundTxt = (f) => (f.length > 4 ? `${f.slice(0, 4).join(', ')} and ${f.length - 4} more` : listCats(f, 99));
+  const lead = recFilterOn() ? 'that meet your track record levels' : 'you picked';
+  return emptyWhy.map((e) => {
+    const what = { noDayExcess: 'no excess on same-day surgery', noKidsExcess: 'no excess when a child goes to hospital', maxExcess: `an excess of ${fmt(e.lim)} or less` }[e.key];
+    const fix = e.key === 'maxExcess' ? `Allow a higher excess under <b>Hospital</b> to see them.` : `Untick it under <b>Hospital</b> to see them.`;
+    return `<p>Funds ${lead} (${esc(fundTxt(e.funds))}) have no policy with ${what} for ${whoTxt(e.who)}. ${fix}</p>`;
+  }).join('');
 }
 
 // What the household pays today. With a partner on their own policy, each person's services and stays
@@ -4878,7 +4915,7 @@ function render(list, anyMap, netMap, data, current) {
   if (!list.length) {
     lastList = list;
     topNow = [];
-    parts.push(recFilterOn() ? `<div class="panel loading">No policy from a fund that meets your track record levels (funds that ${recLevelsTxt(false)}) fits what you asked for. Lower a slider under <b>Hospital: Fund track record</b>, or <button type="button" class="linkbtn" data-recfilteroff>show every fund</button>.</div>` : `<div class="panel loading">No policies match. Try a lower hospital tier, a higher excess, or fewer must-cover categories.</div>`);
+    parts.push(recFilterOn() ? `<div class="panel loading">No policy from a fund that meets your track record levels (funds that ${recLevelsTxt(false)}) fits what you asked for. ${emptyWhyHtml()}Lower a slider under <b>Hospital: Fund track record</b>, or <button type="button" class="linkbtn" data-recfilteroff>show every fund</button>.</div>` : `<div class="panel loading">No policies match. ${emptyWhyHtml()}Try a lower hospital tier, a higher excess, or fewer must-cover categories.</div>`);
     $('results').innerHTML = parts.join('');
   alignCards();
     return;
