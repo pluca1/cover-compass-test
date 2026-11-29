@@ -3372,13 +3372,15 @@ function initForm() {
   renderMine();
   // TESTING ONLY: each quick start rolls a random, fitting scenario; Randomise re-rolls the one last picked
   $('presets').innerHTML = PRESETS.map((p) => `<button type="button" data-id="${p.id}" title="${esc(p.desc)}" aria-pressed="${S.preset === p.id}">${esc(p.label)}</button>`).join('')
+    + SAVED_SCENARIOS.map((x) => `<button type="button" data-saved="${x.id}" title="${esc(x.desc)}" aria-pressed="${S.preset === x.id}">${esc(x.label)}</button>`).join('')
     + '<button type="button" class="rndbtn" id="rndBtn" title="A different random scenario for the household picked (or any household)">\u21bb Randomise</button>';
   $('presets').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     b.disabled = true;
+    if (b.dataset.saved) { loadSavedScenario(b.dataset.saved).catch(() => { b.disabled = false; toast('Could not load those settings.'); }); return; }
     randomScenario(b.id === 'rndBtn' ? S.preset : b.dataset.id).catch(() => { b.disabled = false; toast('Could not make a random scenario.'); });
   });
-  if (S.randomNote) { $('presetNote').textContent = S.randomNote; $('presetNote').hidden = false; }
+  if (S.randomNote || S.savedNote) { $('presetNote').textContent = S.randomNote || S.savedNote; $('presetNote').hidden = false; }
   $('resetAll').addEventListener('click', resetAll);
   document.addEventListener('click', (e) => { if (e.target.closest('[data-psychplan]')) { S.psychPlan = S.psychPlan === false; changed(); } });
   // phones: cards after Option #1 open with the headline only; "Show details" opens the rest
@@ -3830,6 +3832,18 @@ function rndUsage(ids, addOns) {
   for (const k of Object.keys(u)) if (RND.chance(0.25)) u[k] = Math.max(k.endsWith('_i') || ['d881', 'o_sv', 'o_mf', 'hear', 'orth'].includes(k) ? 1 : 0, u[k] + RND.pick([-1, 1]));
   for (const k of Object.keys(u)) if (!u[k]) delete u[k];
   return u;
+}
+// TESTING ONLY: saved scenarios on the quick start row, each loaded exactly as it was copied (a replay code from Copy settings)
+const SAVED_SCENARIOS = [
+  { id: 'paul-mik', label: 'Paul & Mik', desc: 'Saved settings: WA family, you 42 and partner 32 with 1 child, you happy on Silver, partner wants pregnancy cover', code: 'z5vln637dgygp4vycmkh4fqoogxv6bnzgjv76zvrwnbzdohek4lafvdbnislayskomosptxyh3khohyvw3o6w6lyjexjoj52rsted36eaqftfmere6dtqkcci5wlbyjdqaubbzgwnqoaqjmakcycgarq6skt3hmpyhb7bnmcr2jbrec2qe22qkqisi6jsrcuo5nkv3euemsg5veyatwtzapcfej5bneerseooicpoidablmbpuijjfj6wxd462aru6fa4ak42aae5ztcbiduwqtoobw6bo2txkumyme24iubnnsxz6ck5b5iwx3kcuhgvzxrj5cb7racdq6wbiav5kehhdrka5er54twbeeuypzpibah4cpkqzydnvh2jnxdiuevt7orvqfoecutbudiy35nfbkuepp2mujudjx5f4t65wjekiaahlltou2ofo2s5zxpzmamniqtup425odun7wbul6qjelio5lclh4ypm4yqqcek3sk5uqnsh4edb5vge5t6zpexino5eqvfdphe5s7wpcsewobu3qlezlw7ns4hl4hon6tuhjwxk3f5dsuwantope463h4wjsfm7w2gonvtr37ikfp4qdbzb2hxqrbooyps3p4yox6hzqff6jexcmeoaywkvuxzsy5bjr32qu7uficqcbpoll2jbhcpeiassbvoncmgfovzu52lgleveeidbvowjl7lpbt6w7fijo6ku65ncocu42pnzvswpzm7wqcfwne6rq5soim3sgqezrzcu3gizfqvsp5ckrd7tnrifjzvzaeajmzad5pjxnfyklyuza3werr6vaw7kqpg5dxk3j2v5ywamxwxrttru7lqrsik2dpkxgi5nj5wof7v2g5e2rvjx4pkq3iikl7i2nfkg26wzyulykclgjjo2qganviwunabqozindmvzexgtk6sazhzhbkhjkw7dqkvfhn7b5rheug5ku4nsjx3jab7fkj424xsbtya4nj5klu2yzh3fwr32uz6ixtrizvuejlsruyepnmc6hdfazg4uoaxvdgb2gwmvaqmg7qwdj6vb2jq7cle4sk3lc7h4tvfu6w6krqzccylfrrl5uxsignlus7xnnrifayoypw6ks4zba4abpxzkdze37qx2fualln5or7s5q7qyhq4ssc7fpsjiijb3wus7pwitkzonkxnp74f6upszldhyeg3k3v3rjivshs26h2bbnonqop2y6cyey7vpdz7i5zxqoh7asuhjfe5tkqxlyoujg2r65gv66yltzobqgp5xyuf2ed2pswwl5vd253h422smhqs7dq24pdgu4nsdi3ybtevraem4ozu4gghvuii2o6v4rr3wy577fwtgwuu35kpp3y3quvy4g2wb2shmdvrts5siprg65xsehqdxvzxwnue2iqiq7yy5aqgbtamb4bgrb2fvgu46wfj2lgzprtyvpubkeuqcrigtyrl76rnc3g2ztydb456uwwr36n4o5r4xya7jizmh2ljq2ncpkh5ihwa7xoa2rdcvvfocu6kl3khpomhc5y7ohtrzimrup2wsnr2gthjmff2qnu4hr55sl6v56cnu4c4g4273qfeoln7pgwwfz5hov74brs6mj66zlung6ximnxs2pz6cly' },
+];
+async function loadSavedScenario(id) {
+  const x = SAVED_SCENARIOS.find((s) => s.id === id);
+  const st = await unpack(x.code);
+  delete st.randomNote; delete st.secOpen; // open the sections as a fresh scenario does (Quick start stays open)
+  const { person, hperson, ...rest } = { ...st, preset: x.id, savedNote: `${x.label}: ${x.desc}. Change anything below.`, optsOpen: S.optsOpen };
+  location.hash = `s-${await pack(rest)}`;
+  location.reload();
 }
 async function randomScenario(id) {
   id = RND_PROFILES[id] ? id : RND.pick(Object.keys(RND_PROFILES));
@@ -7032,9 +7046,10 @@ async function loadShared() {
   if (!h.startsWith('#s-')) return;
   try {
     const shared = await unpack(h.slice(3));
-    S = { ...defaults(), ...shared, example: false, fresh: false, blank: {}, optsOpen: shared.randomNote ? !!shared.optsOpen : false };
+    S = { ...defaults(), ...shared, example: false, fresh: false, blank: {}, optsOpen: shared.randomNote || shared.savedNote ? !!shared.optsOpen : false };
     save();
-    if (shared.randomNote) toast(`New random scenario: ${PRESETS.find((x) => x.id === shared.preset)?.label || 'household'}.`); else notify('Opened a shared comparison. Change anything you like.');
+    if (shared.savedNote) toast(`Loaded saved settings: ${SAVED_SCENARIOS.find((x) => x.id === shared.preset)?.label || 'scenario'}.`);
+    else if (shared.randomNote) toast(`New random scenario: ${PRESETS.find((x) => x.id === shared.preset)?.label || 'household'}.`); else notify('Opened a shared comparison. Change anything you like.');
   } catch (e) {
     notify("The shared link couldn't be read, so your own settings are shown.");
   }
@@ -8414,7 +8429,7 @@ function initSections() {
     h.setAttribute('role', 'button');
     h.tabIndex = 0;
     const set = (open) => { sec.classList.toggle('collapsed', !open); h.setAttribute('aria-expanded', String(open)); };
-    set(S.secOpen[key] ?? (startOpen.includes(name) || (!!S.randomNote && sec.contains($('presets'))))); // TESTING ONLY: a random scenario keeps Quick start open
+    set(S.secOpen[key] ?? (startOpen.includes(name) || (!!(S.randomNote || S.savedNote) && sec.contains($('presets'))))); // TESTING ONLY: a random scenario keeps Quick start open
     const flip = () => { const open = sec.classList.contains('collapsed'); S.secOpen[key] = open; set(open); save(); };
     h.addEventListener('click', flip);
     h.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
