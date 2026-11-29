@@ -4805,6 +4805,7 @@ function render(list, anyMap, netMap, data, current) {
       S.recOpen = !S.recOpen; save();
       b.setAttribute('aria-expanded', String(S.recOpen));
       const rr = b.closest('table').querySelector('.recrows'); if (rr) rr.hidden = !S.recOpen;
+      for (const x of b.closest('table').querySelectorAll('.rsum')) x.hidden = S.recOpen;
       requestAnimationFrame(() => { alignSbsHead(); alignSbsLists?.(); });
     });
     for (const b of document.querySelectorAll('[data-hosptog]')) b.addEventListener('click', () => {
@@ -5060,7 +5061,7 @@ function recordRows(cols, row) {
   const sum = (r) => (S.want === 'E'
     ? cell(r, 'E', (x) => `${recFig(x.s.extras, x.ind.extras)} <span class="hint">extras charges paid back</span>`)
     : cell(r, 'H', (x) => `${recFig(x.s.hosp, x.ind.hosp)} <span class="hint">hospital charges</span><br>${recFig(x.s.nogap, x.ind.nogap)} <span class="hint">no-gap medical</span>`));
-  const out = [`<tr class="grp hgrp rgrp"><td><button type="button" class="hosptog" data-rectog aria-expanded="${open}"><span class="chev" aria-hidden="true"></span>Fund track record<span class="sm">all the fund's members in ${esc(S.stateCode)}: charges covered, no-gap services, complaints (government data)</span></button>${recInfo()}</td>${cols.map((c) => `<td class="${c.cls}"><div class="rsum">${sum(c.r)}</div></td>`).join('')}</tr>`];
+  const out = [`<tr class="grp hgrp rgrp"><td><button type="button" class="hosptog" data-rectog aria-expanded="${open}"><span class="chev" aria-hidden="true"></span>Fund track record<span class="sm">all the fund's members in ${esc(S.stateCode)}: charges covered, no-gap services, complaints (government data)</span></button>${recInfo()}</td>${cols.map((c) => `<td class="${c.cls}"><div class="rsum"${open ? ' hidden' : ''}>${sum(c.r)}</div></td>`).join('')}</tr>`];
   const body = [];
   if (S.want !== 'E') {
     body.push(row(`Hospital charges covered<span class="sm">industry ${pc1(indSt.hosp)}</span>`, (r) => cell(r, 'H', byS('hosp'))));
