@@ -274,6 +274,7 @@ details.group[open] > summary::after { transform: rotate(90deg); }
 /* TESTING ONLY: Randomise button */
 .presets .rndbtn { background: #6d28d9; border-color: #6d28d9; color: #fff; }
 .presets .rndbtn:hover { background: #5b21b6; border-color: #5b21b6; color: #fff; }
+.viewacts .testbtn { color: #6d28d9; font-weight: 600; } /* TESTING ONLY: Copy settings */
 .presets button:disabled { opacity: .6; cursor: progress; }
 .preset-note { margin: 0; font-size: 13px; background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; }
 details.hosp-list > summary { cursor: pointer; list-style: none; }
@@ -426,7 +427,7 @@ table.bd td .hint { display: block; font-size: 12px; }
 @media print {
   @page { margin: 12mm; }
   body { background: #fff !important; }
-  .inputs, .opttab, .optshade, .viewbar, .guide, .guidebtn, #shareBox, .rest-panel, .scenbar, .rndbtn, label.pick, footer, .info .tip, .toast { display: none !important; }
+  .inputs, .opttab, .optshade, .viewbar, .guide, .guidebtn, #shareBox, .rest-panel, .scenbar, .rndbtn, .testbtn, label.pick, footer, .info .tip, .toast { display: none !important; }
   .grid { display: block !important; }
   .wrap { padding: 0 !important; max-width: none; }
   .panel, .card { box-shadow: none !important; break-inside: avoid; }
@@ -4547,7 +4548,7 @@ function render(list, anyMap, netMap, data, current) {
   if (flashes.length) parts.push(flashes.map((m, i) => `<div class="notice flash">${esc(m)}<button type="button" class="textbtn" data-flash="${i}" aria-label="Dismiss">Dismiss</button></div>`).join(''));
   document.body.classList.toggle('home-screen', !!S.fresh);
   parts.push(`<div class="viewbar">${S.fresh ? '<span></span>' : `<button type="button" class="optbtn" data-opts aria-expanded="${!!S.optsOpen}"><span class="optic" aria-hidden="true"></span>${S.optsOpen ? 'Hide options' : 'Edit options'}</button>`}${S.fresh ? '' : `
-    <span class="viewacts"><button type="button" class="linkbtn" id="printBtn" title="A one-page summary to print or save as a PDF">Print summary</button><button type="button" class="linkbtn" id="shareBtn">Share this comparison</button></span>`}</div>
+    <span class="viewacts"><button type="button" class="linkbtn testbtn" id="copySetBtn" title="TESTING: copy every setting and what the page shows, to paste into a chat">Copy settings</button><button type="button" class="linkbtn" id="printBtn" title="A one-page summary to print or save as a PDF">Print summary</button><button type="button" class="linkbtn" id="shareBtn">Share this comparison</button></span>`}</div>
     <div class="notice" id="shareBox" hidden></div>`);
   lastList = list;
   recPick = list.length ? pickRecommended(list) : null;
@@ -4854,6 +4855,7 @@ function render(list, anyMap, netMap, data, current) {
     });
     const sh = $('shareBtn');
     if (sh) sh.addEventListener('click', shareLink);
+    $('copySetBtn')?.addEventListener('click', copySettings); // TESTING ONLY
     // a printable summary: the banner, the cards and the side-by-side table (print styles hide the rest)
     $('printBtn')?.addEventListener('click', () => {
       const d = document.querySelector('.sbsdet'), was = d?.open;
@@ -6958,6 +6960,71 @@ async function shareLink() {
   } catch (e) {
     toast('Sorry, this browser could not create a share link.');
   }
+}
+// TESTING ONLY: every setting in words, what the page shows, and a replay code, copied to paste into a chat.
+function settingsText() {
+  const L = [];
+  const part = (f) => { try { const v = f(); if (v) L.push(v); } catch (e) { L.push(`(couldn't read: ${e.message})`); } };
+  const ps = people();
+  const who = (i) => (ps[i]?.label || `Person ${i + 1}`);
+  const yn = (b) => (b ? 'yes' : 'no');
+  const coverName = { S: 'single', C: 'couple', F: 'family', SP: 'single parent' };
+  L.push(`Cover Compass settings (copied ${new Date().toLocaleString('en-AU')})`);
+  part(() => `Household: ${S.stateCode}, ${coverName[S.cover] || S.cover} (comparing ${coverName[effCover()] || effCover()} cover); ${[0, 1].slice(0, adultsCount()).map((i) => `${who(i).toLowerCase()} ${S.ages[i]}${S.gender?.[i] ? ` ${S.gender[i] === 'F' ? 'female' : 'male'}` : ''}`).join(', ')}${S.kids && hasKids() ? `; ${S.kids} child${S.kids > 1 ? 'ren' : ''}` : ''}${S.cover === 'C' || S.cover === 'S' ? `; children's cover: ${{ '': 'not covered', 0: 'on your policy', 1: "on partner's policy" }[S.kidsOn ?? '']}` : ''}`);
+  part(() => `Income: ${fmt(S.income)}${S.incomeTyped ? ' (typed)' : ' (band)'}${S.rebateTier !== '' && S.rebateTier != null ? `, rebate tier ${S.rebateTier}` : ''}`);
+  part(() => `Wants: ${{ HE: 'hospital and extras', H: 'hospital only', E: 'extras only' }[S.want]}; funds: ${S.funds?.length ? (MAJOR_FUNDS.every((k) => S.funds.includes(k)) && S.funds.length === MAJOR_FUNDS.length ? 'major funds only' : S.funds.join(', ')) : 'all'}; one fund only: ${yn(!S.mixFunds)}; separate policies allowed: ${yn(S.split)}; preferred providers: ${yn(S.preferred)}`);
+  part(() => `Ranking: ${S.rankOn || 'auto'}${S.bracesStart ? `; braces start: ${S.bracesStart}` : ''}${S.psychPlan === false ? '; no Medicare mental health plan' : ''}`);
+  part(() => curSets().filter((set) => !set.partner || partnerSeparate()).map((set) => {
+    const ps2 = currentProducts(set);
+    const st = set.st;
+    const nm = ps2.length ? ps2.map((p) => `${p.n.toLowerCase().startsWith(provName(p).toLowerCase()) ? p.n : `${provName(p)} ${p.n}`} [${{ H: 'hospital', E: 'extras', C: 'combined' }[p.k] || p.k}]`).join(' + ') : (st.noH || st.noE ? 'no cover' : 'not entered');
+    return `Current cover (${set.partner ? 'partner' : 'you'}, ${coverName[curCoverOf(set)] || curCoverOf(set)}): ${nm}${st.hPaid ? `; hospital paid ${st.hPaid}` : ''}${st.ePaid ? `; extras paid ${st.ePaid}` : ''}`;
+  }).join('\n'));
+  part(() => `Keep at least current cover: ${S.keepAns || (S.keep || []).map(yn).join('/')}`);
+  part(() => `LHC loading: ${[0, 1].slice(0, adultsCount()).map((i) => `${who(i).toLowerCase()} ${S.lhcSet?.[i] ? `${S.lhc?.[i] || 0}%` : 'not sure'}`).join(', ')}${(S.abd || []).some((x) => x !== '' && x != null) ? `; age-based discount: ${S.abd.join('/')}` : ''}`);
+  if (S.want !== 'E') {
+    part(() => `Hospital (household): excess up to ${S.hosp.maxExcess == null ? 'any' : fmt(S.hosp.maxExcess)}${S.hosp.allowRestricted ? '; public-hospital-only cover OK' : ''}${S.hosp.noDayExcess ? '; no same-day excess' : ''}${S.hosp.noKidsExcess ? '; no excess for children' : ''}`);
+    part(() => Object.entries(S.hospUse || {}).filter(([k]) => Number(k) < ps.length).map(([k, u]) => `  ${who(Number(k))}: at least ${TIER_LABEL[u.minTier || 'Basic'] || u.minTier}${(() => { const base = new Set(meta?.tierMinimums?.[u.minTier || 'Basic'] || []), c = new Set(u.cats || []); const add = [...c].filter((x) => !base.has(x)), off = [...base].filter((x) => !c.has(x)); return `${add.length ? `; also ticked: ${add.map(catName).join(', ')}` : ''}${off.length ? `; unticked from the tier: ${off.map(catName).join(', ')}` : ''}`; })()}${u.stays ? `; ${u.stays} planned stay(s), ${u.nights || 0} nights` : ''}${S.xsBy?.[k] ? `; options ${JSON.stringify(S.xsBy[k])}` : ''}`).join('\n'));
+  }
+  if (S.want !== 'H') {
+    part(() => {
+      const rows = Object.entries(S.usage || {}).filter(([k]) => Number(k) < ps.length).map(([k, u]) => {
+        const items = Object.entries(u).filter(([, n]) => n > 0).map(([id, n]) => `${n}× ${CATALOGUE.find((c) => c.id === id)?.label || id}${S.fees?.[id] ? ` ($${S.fees[id]})` : ''}`);
+        return items.length ? `  ${who(Number(k))}: ${items.join(', ')}` : '';
+      }).filter(Boolean);
+      return `Extras usage:${rows.length ? `\n${rows.join('\n')}` : ' none'}`;
+    });
+  }
+  part(() => (S.amb?.need || S.amb?.trips ? `Ambulance: wants cover ${yn(S.amb.need)}, trips ${S.amb.trips || 0}` : ''));
+  part(() => (S.randomNote ? `Random scenario note: ${S.randomNote}` : ''));
+  // what the page shows
+  part(() => { const b = document.querySelector('.nowbox'); return b ? `\nBanner: ${b.innerText.replace(/\s+/g, ' ').trim().slice(0, 600)}` : ''; });
+  part(() => [...document.querySelectorAll('.top3 .card')].map((c, i) => {
+    const x = c.cloneNode(true); x.querySelectorAll('details, .cardmore, [data-cardmore]').forEach((d) => d.remove());
+    return `Card ${i + 1}: ${x.innerText.replace(/[ \t]+/g, ' ').split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 14).join(' | ').slice(0, 700)}`;
+  }).join('\n'));
+  return L.join('\n');
+}
+async function copySettings() {
+  const btn = $('copySetBtn');
+  let txt = settingsText();
+  try { const { person, hperson, ...keep } = S; txt += `\n\nReplay code: ${location.href.split('#')[0].split('/').pop() || 'index.html'}#s-${await pack(keep)}`; } catch (e) { /* no replay code */ }
+  let copied = false;
+  try { await navigator.clipboard.writeText(txt); copied = true; } catch (e) { /* clipboard blocked */ }
+  if (!copied) {
+    try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); copied = document.execCommand('copy'); ta.remove(); } catch (e) { /* no fallback */ }
+  }
+  if (copied) {
+    toast('Settings copied: paste them into the chat.');
+    if (btn) { const t = btn.textContent; btn.textContent = '✓ Copied'; setTimeout(() => { btn.textContent = t; }, 2500); }
+    return;
+  }
+  // couldn't copy: show the text to select by hand
+  const box = $('shareBox');
+  box.innerHTML = `<span>Select all and copy:</span><textarea id="setTxt" readonly rows="8" style="width:100%">${esc(txt)}</textarea><button type="button" class="sharex" aria-label="Close">&times;</button>`;
+  box.classList.add('sharebox'); box.hidden = false;
+  const ta = $('setTxt'); ta.focus(); ta.select();
+  box.querySelector('.sharex').addEventListener('click', () => { box.hidden = true; });
 }
 async function loadShared() {
   await null; // let the rest of this file finish loading (helpers below are defined after the start-up call)
