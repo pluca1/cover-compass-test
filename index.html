@@ -9786,11 +9786,8 @@ function pickUpgrade(list, cur, refs) {
     if (!hospOn) return d.xLost.length === 0 && d.xGain.length > 0 ? d.xGain.length : 0;
     if (!(d.lost === 0 && d.gain > 0 && noHigherExcess(r, x))) return 0;
     // the categories it adds have to matter here (not just minor ones)
-    // when they said they don't need to keep their current cover, only categories someone asked for (or that are
-    // key for their age or stage) count: Gold's extras over what they ticked are no reason to show an upgrade
-    const noKeep = S.keepAns === 'no';
-    const w = [...new Set(Object.values(moreCoverThan(r, x)).flat())].reduce((t, c) => t + (noKeep ? (gainWeight(c) >= 1 ? 1 : 0) : gainWeight(c)), 0);
-    return w >= (noKeep ? 1 : 0.5) ? d.gain : 0;
+    const w = [...new Set(Object.values(moreCoverThan(r, x)).flat())].reduce((t, c) => t + gainWeight(c), 0);
+    return w >= 0.5 ? d.gain : 0;
   };
   let best = null;
   for (const r of list.slice(0, 250)) {
@@ -9816,9 +9813,9 @@ function pickUpgrade(list, cur, refs) {
   if (hospOn) {
     // Option #1 drops cover held now and this keeps it all: that's the point of the upgrade, so it leads
     const drop1 = coverDrops(list[0]).filter((c) => !coverDrops(r).includes(c));
-    if (drop1.length && S.keepAns !== 'no') why.push(`Keeps all your current hospital cover (Option #1 drops ${brief(drop1)})`);
-    const a1 = added(list[0]).filter((c) => S.keepAns === 'no' ? gainWeight(c) >= 1 : !drop1.includes(c));
-    if (a1.length) why.push(`${drop1.length && S.keepAns !== 'no' ? 'Also ' : ''}${a1.length} more hospital categor${a1.length === 1 ? 'y' : 'ies'} than Option #1: ${brief(a1)}`);
+    if (drop1.length) why.push(`Keeps all your current hospital cover (Option #1 drops ${brief(drop1)})`);
+    const a1 = added(list[0]).filter((c) => !drop1.includes(c));
+    if (a1.length) why.push(`${drop1.length ? 'Also ' : ''}${a1.length} more hospital categor${a1.length === 1 ? 'y' : 'ies'} than Option #1: ${brief(a1)}`);
     const x1 = maxExcessOf(list[0]), xr = maxExcessOf(r);
     if (xr < x1) why.push(`Lower excess than Option #1: ${xr ? fmt(xr) : 'none'} instead of ${fmt(x1)}`);
   } else {
