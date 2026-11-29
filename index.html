@@ -4362,14 +4362,13 @@ async function compute() {
     // sorted totals of shared cover (no split), and of every option with at most 2 funds
     const nFunds = (r) => new Set(r.products.map((p) => p.f)).size;
     const sharedT = l.filter((r) => !r.split).map((r) => r.total).sort((x, y) => x - y);
-    const twoFundT = l.filter((r) => nFunds(r) <= 2).map((r) => r.total).sort((x, y) => x - y);
     // is there one with a total in [from, to]
     const within = (xs, from, to) => {
       let lo = 0, hi = xs.length;
       while (lo < hi) { const m = (lo + hi) >> 1; if (xs[m] < from) lo = m + 1; else hi = m; }
       return lo < xs.length && xs[lo] <= to;
     };
-    return l.filter((r) => {
+    const kept = l.filter((r) => {
       if (!r.split) return true;
       const k = r.products.map((x) => x.id).sort().join('+');
       if (seenSets.has(k)) return false;
@@ -4377,11 +4376,13 @@ async function compute() {
       const a = sig(r.split[0].products), b = sig(r.split[1]?.products || []);
       if (a === b && shared.has(a) && shared.get(a) <= r.total + 1) return false;
       // a split that saves next to nothing over shared cover: one membership is simpler (and pennies of rounding
-      // shouldn't decide it); a split across 3 or more funds has to save $150 and 5% over one with fewer funds
-      if (within(sharedT, r.total - 25, r.total + 25)) return false;
-      if (nFunds(r) >= 3 && within(twoFundT, r.total, r.total + Math.max(150, r.total * 0.05))) return false;
-      return true;
+      // shouldn't decide it)
+      return !within(sharedT, r.total - 25, r.total + 25);
     });
+    // a split across 3 or more funds has to save $150 and 5% over an option with fewer funds that is itself kept
+    // (an option dropped above can't push out a cheaper one: removing a requirement must never make things dearer)
+    const twoFundT = kept.filter((r) => nFunds(r) <= 2).map((r) => r.total).sort((x, y) => x - y);
+    return kept.filter((r) => !r.split || nFunds(r) < 3 || !within(twoFundT, r.total, r.total + Math.max(150, r.total * 0.05)));
   };
   let list = dedupe(S.preferred ? net : any);
   whatIf = null;
@@ -7378,47 +7379,36 @@ async function shareLink() {
     toast('Sorry, this browser could not create a share link.');
   }
 }
-// TESTING ONLY: every setting in words, what the page shows, and a replay code, copied to paste into a chat.
+// TESTING ONLY: a short summary of the settings and the cards shown, plus a replay code (which carries every setting),
+// copied to paste into a chat.
 function settingsText() {
   const L = [];
   const part = (f) => { try { const v = f(); if (v) L.push(v); } catch (e) { L.push(`(couldn't read: ${e.message})`); } };
   const ps = people();
-  const who = (i) => (ps[i]?.label || `Person ${i + 1}`);
-  const yn = (b) => (b ? 'yes' : 'no');
+  const who = (i) => (i === 0 ? 'you' : i === 1 && adultsCount() > 1 ? 'partner' : `child ${i - kidStart() + 1}`);
   const coverName = { S: 'single', C: 'couple', F: 'family', SP: 'single parent' };
-  L.push(`Cover Compass settings (copied ${new Date().toLocaleString('en-AU')})`);
-  part(() => `Household: ${S.stateCode}, ${coverName[S.cover] || S.cover} (comparing ${coverName[effCover()] || effCover()} cover); ${[0, 1].slice(0, adultsCount()).map((i) => `${who(i).toLowerCase()} ${S.ages[i]}${S.gender?.[i] ? ` ${S.gender[i] === 'F' ? 'female' : 'male'}` : ''}`).join(', ')}${S.kids && hasKids() ? `; ${S.kids} child${S.kids > 1 ? 'ren' : ''}` : ''}${S.cover === 'C' || S.cover === 'S' ? `; children's cover: ${{ '': 'not covered', 0: 'on your policy', 1: "on partner's policy" }[S.kidsOn ?? '']}` : ''}`);
-  part(() => `Income: ${fmt(S.income)}${S.incomeTyped ? ' (typed)' : ' (band)'}${S.rebateTier !== '' && S.rebateTier != null ? `, rebate tier ${S.rebateTier}` : ''}`);
-  part(() => `Wants: ${{ HE: 'hospital and extras', H: 'hospital only', E: 'extras only' }[S.want]}; funds: ${S.funds?.length ? (MAJOR_FUNDS.every((k) => S.funds.includes(k)) && S.funds.length === MAJOR_FUNDS.length ? 'major funds only' : S.funds.join(', ')) : 'all'}; one fund only: ${yn(!S.mixFunds)}; separate policies allowed: ${yn(S.split)}; preferred providers: ${yn(S.preferred)}`);
-  part(() => `Ranking: ${S.rankOn || 'auto'}${fundStats && S.want !== 'E' ? `; track record levels: hospital bills ${recAny('hosp') ? 'any' : `at least ${recLevel('hosp')}%${S.recMin?.hosp == null ? ' (default)' : ''}`}, no-gap doctors ${recAny('nogap') ? 'any' : `at least ${recLevel('nogap')}%${S.recMin?.nogap == null ? ' (default)' : ''}`}, medians ${recMedRound('hosp')}% and ${recMedRound('nogap')}%${S.recFilter ? ' (only funds meeting them compared)' : ' (not filtering)'}` : ''}${S.bracesStart ? `; braces start: ${S.bracesStart}` : ''}${S.psychPlan === false ? '; no Medicare mental health plan' : ''}`);
-  part(() => curSets().filter((set) => !set.partner || partnerSeparate()).map((set) => {
-    const ps2 = currentProducts(set);
-    const st = set.st;
-    const nm = ps2.length ? ps2.map((p) => `${p.n.toLowerCase().startsWith(provName(p).toLowerCase()) ? p.n : `${provName(p)} ${p.n}`} [${{ H: 'hospital', E: 'extras', C: 'combined' }[p.k] || p.k}]`).join(' + ') : (st.noH || st.noE ? 'no cover' : 'not entered');
-    return `Current cover (${set.partner ? 'partner' : 'you'}, ${coverName[curCoverOf(set)] || curCoverOf(set)}): ${nm}${st.hPaid ? `; hospital paid ${st.hPaid}` : ''}${st.ePaid ? `; extras paid ${st.ePaid}` : ''}`;
-  }).join('\n'));
-  part(() => `Keep at least current cover: ${S.keepAns || (S.keep || []).map(yn).join('/')}`);
-  part(() => `LHC loading: ${[0, 1].slice(0, adultsCount()).map((i) => `${who(i).toLowerCase()} ${S.lhcSet?.[i] ? `${S.lhc?.[i] || 0}%` : 'not sure'}`).join(', ')}${(S.abd || []).some((x) => x !== '' && x != null) ? `; age-based discount: ${S.abd.join('/')}` : ''}`);
-  if (S.want !== 'E') {
-    part(() => `Hospital (household): excess up to ${S.hosp.maxExcess == null ? 'any' : fmt(S.hosp.maxExcess)}${S.hosp.allowRestricted ? '; public-hospital-only cover OK' : ''}${S.hosp.noDayExcess ? '; no same-day excess' : ''}${S.hosp.noKidsExcess ? '; no excess for children' : ''}`);
-    part(() => Object.entries(S.hospUse || {}).filter(([k]) => Number(k) < ps.length).map(([k, u]) => `  ${who(Number(k))}: at least ${TIER_LABEL[u.minTier || 'Basic'] || u.minTier}${(() => { const base = new Set(meta?.tierMinimums?.[u.minTier || 'Basic'] || []), c = new Set(u.cats || []); const add = [...c].filter((x) => !base.has(x)), off = [...base].filter((x) => !c.has(x)); return `${add.length ? `; also ticked: ${add.map(catName).join(', ')}` : ''}${off.length ? `; unticked from the tier: ${off.map(catName).join(', ')}` : ''}`; })()}${u.stays ? `; ${u.stays} planned stay(s), ${u.nights || 0} nights` : ''}${S.xsBy?.[k] ? `; options ${JSON.stringify(S.xsBy[k])}` : ''}`).join('\n'));
-  }
-  if (S.want !== 'H') {
-    part(() => {
-      const rows = Object.entries(S.usage || {}).filter(([k]) => Number(k) < ps.length).map(([k, u]) => {
-        const items = Object.entries(u).filter(([, n]) => n > 0).map(([id, n]) => `${n}× ${CATALOGUE.find((c) => c.id === id)?.label || id}${S.fees?.[id] ? ` ($${S.fees[id]})` : ''}`);
-        return items.length ? `  ${who(Number(k))}: ${items.join(', ')}` : '';
-      }).filter(Boolean);
-      return `Extras usage:${rows.length ? `\n${rows.join('\n')}` : ' none'}`;
+  const pname = (p) => (p.n.toLowerCase().startsWith(provName(p).toLowerCase()) ? p.n : `${provName(p)} ${p.n}`);
+  L.push(`Cover Compass (${new Date().toLocaleString('en-AU', { dateStyle: 'short', timeStyle: 'short' })})`);
+  part(() => `${S.stateCode} ${coverName[effCover()] || effCover()}: ${[0, 1].slice(0, adultsCount()).map((i) => `${who(i)} ${S.ages[i]}${S.gender?.[i] || ''}`).join(', ')}${S.kids && hasKids() ? `, ${S.kids} child${S.kids > 1 ? 'ren' : ''}` : ''} · ${fmt(S.income)} · ${{ HE: 'hospital + extras', H: 'hospital only', E: 'extras only' }[S.want]} · ${S.funds?.length ? (MAJOR_FUNDS.every((k) => S.funds.includes(k)) && S.funds.length === MAJOR_FUNDS.length ? 'major funds' : `funds ${S.funds.join(', ')}`) : 'all funds'}${!S.mixFunds ? ' · one fund only' : ''}${(S.cover === 'C' || S.cover === 'F') && !S.split ? ' · no separate policies' : ''}${S.preferred ? ' · preferred providers' : ''}`);
+  if (S.want !== 'E') part(() => {
+    const opt = (k) => { const x = S.xsBy?.[k] || {}; return [x.noDayExcess && 'no same-day excess', x.noKidsExcess && 'no excess for children', x.allowRestricted && 'restricted OK', x.maxExcess != null && `excess up to ${fmt(x.maxExcess)}`].filter(Boolean); };
+    const per = Object.entries(S.hospUse || {}).filter(([k]) => Number(k) < ps.length && (Number(k) < kidStart() || kidsCovered())).map(([k, u]) => {
+      const base = new Set(meta?.tierMinimums?.[u.minTier || 'Basic'] || []), c = new Set(u.cats || []);
+      const add = [...c].filter((x) => !base.has(x)), off = [...base].filter((x) => !c.has(x)).length;
+      const bits = [`${TIER_LABEL[u.minTier || 'Basic'] || u.minTier}${add.length ? ` + ${add.map(catName).join(', ')}` : ''}${off ? ` (${off} of the tier's categories unticked)` : ''}`, ...opt(k), u.stays ? `${u.stays} planned stay${u.stays > 1 ? 's' : ''} (${u.nights || 0} nights)` : ''].filter(Boolean);
+      return `${who(Number(k))} ${bits.join(', ')}`;
     });
-  }
-  part(() => (S.amb?.need || S.amb?.trips ? `Ambulance: wants cover ${yn(S.amb.need)}, trips ${S.amb.trips || 0}` : ''));
-  part(() => (S.randomNote ? `Random scenario note: ${S.randomNote}` : ''));
-  // what the page shows
-  part(() => { const b = document.querySelector('.nowbox'); return b ? `\nBanner: ${b.innerText.replace(/\s+/g, ' ').trim().slice(0, 600)}` : ''; });
+    const rec = fundStats ? ` · track record ${S.recFilter ? `filter on (${recAny('hosp') ? 'any' : `${recLevel('hosp')}%`} / ${recAny('nogap') ? 'any' : `${recLevel('nogap')}%`})` : 'filter off'}` : '';
+    return `Hospital: ${per.join(' · ')} · excess up to ${S.hosp.maxExcess == null ? 'any' : fmt(S.hosp.maxExcess)}${rec}`;
+  });
+  part(() => `Now: ${curSets().filter((set) => !set.partner || partnerSeparate()).map((set) => { const ps2 = currentProducts(set); return `${set.partner ? 'partner' : (partnerSeparate() ? 'you' : 'all')} ${ps2.length ? ps2.map(pname).join(' + ') : 'no cover'}`; }).join(' · ')}${S.keepAns === 'yes' ? ' · keep at least this cover' : ''}`);
+  part(() => { const n = Object.entries(S.usage || {}).filter(([k]) => Number(k) < ps.length).map(([k, u]) => [k, Object.values(u).filter((v) => v > 0).length]).filter(([, v]) => v); return S.want !== 'H' && n.length ? `Extras: services entered for ${n.map(([k, v]) => `${who(Number(k))} (${v})`).join(', ')}` : ''; });
   part(() => [...document.querySelectorAll('.top3 .card')].map((c, i) => {
-    const x = c.cloneNode(true); x.querySelectorAll('details, .cardmore, [data-cardmore]').forEach((d) => d.remove());
-    return `Card ${i + 1}: ${x.innerText.replace(/[ \t]+/g, ' ').split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 14).join(' | ').slice(0, 700)}`;
+    const badge = [...c.querySelectorAll('.badge')].map((b) => b.innerText.replace(/[^\w &+-]/g, '').trim()).filter(Boolean).join(' + ');
+    const cost = (c.innerText.match(/Your (?:yearly )?cost[^$]*(\$[\d,]+)/) || [])[1] || '';
+    const r = (typeof topNow !== 'undefined' && topNow?.[i]) || null;
+    const pol = r ? (r.split ? r.split.map((h, j) => `${who(j)}: ${h.products.map(pname).join(' + ')}`).join(' | ') : r.products.map(pname).join(' + ')) : '';
+    return `${i + 1}. ${badge || 'Option'} ${cost}${pol ? ` — ${pol}` : ''}`;
   }).join('\n'));
   return L.join('\n');
 }
