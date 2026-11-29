@@ -1835,6 +1835,18 @@ const TRACK_WEIGHT = {
   home: { HBF: 'WA', CPS: 'WA', HIF: 'WA', MDH: 'VIC', GMH: 'VIC', LHS: 'VIC', WFD: 'NSW', PWA: 'NSW', CDH: 'NSW', LHM: 'NSW', SPS: 'SA', QCH: 'QLD', SLM: 'TAS', HCI: 'TAS' },
 };
 
+// Each fund's track record over time (web/data/fundhist.json: the Private Health Insurance Ombudsman's State of the Health
+// Funds reports for past years, privatehealth.gov.au for the latest). A fund's figure for a state is the median of its last
+// `years` published state figures (the mean of two; with only the latest year, the TRACK_WEIGHT blend above). The
+// reports show small funds' out-of-state figures are steady from year to year (Mildura's WA no-gap share: 62%, 60%, then
+// 94%), so the median keeps a fund's usual figure and sets aside a one-off year either way. noteDiff: a gap (points)
+// between this year and the median that's worth a note. parent: brands the regulator reports together with their
+// insurer, whose history they share (old figures of insurers that have since merged in aren't used).
+const TRACK_HIST = {
+  years: 3, noteDiff: 4,
+  parent: { AHM: 'MBP', CPS: 'HBF', FAI: 'NIB', RTE: 'HCF' },
+};
+
 // Starting points for common situations. Typical usage patterns (not statistical averages) — the person
 // edits everything after picking one. Usage is per person: 0 = you, 1 = partner, then children.
 const PRESETS = [
@@ -2940,6 +2952,15 @@ function blendFigure(stateV, natV, w, stateEffect = 0) {
   if (stateV == null) return nat;
   if (nat == null) return stateV;
   return Math.round((w * stateV + (1 - w) * nat) * 10) / 10;
+}
+// A fund's figure from its last few years of state figures (oldest first, nulls ignored): the median of the last `years`
+// (3), the mean of two; null with fewer (the caller blends the latest year instead). how: 'median' | 'mean'.
+function historyFigure(vals, years = 3) {
+  const v = (vals || []).filter((x) => x != null && !Number.isNaN(x)).slice(-years);
+  if (v.length < 2) return null;
+  if (v.length === 2) return { v: Math.round(((v[0] + v[1]) / 2) * 10) / 10, how: 'mean', n: 2 };
+  const s = [...v].sort((a, b) => a - b), m = s.length >> 1;
+  return { v: s.length % 2 ? s[m] : Math.round(((s[m - 1] + s[m]) / 2) * 10) / 10, how: 'median', n: v.length };
 }
 function doctorGaps(p, stays, docGap) {
   if (!docGap || !stays?.length || !(p.k === 'H' || p.k === 'C')) return 0;
@@ -4852,7 +4873,7 @@ function render(list, anyMap, netMap, data, current) {
   // "Only compare funds that meet these levels": which funds are in, and that the cheapest and the savings are among them
   if (recFilterOn() && recFilterCount) {
     const c = recFilterCount;
-    parts.push(`<div class="notice key">Showing only funds that ${recLevelsTxt()} in ${esc(S.stateCode)}: <b>${c.n} of ${c.m}</b> fund${c.m === 1 ? '' : 's'} with hospital cover.${c.n ? ' The cheapest option and the savings are among these.' : ''}${c.noFigures.length ? ` Funds without published figures (${esc(c.noFigures.join(', '))}) are left out.` : ''} Your existing cover is always shown.${recFilterCost ? ` Leaving out ${c.m - c.n} fund${c.m - c.n === 1 ? '' : 's'}; the cheapest option left out (${esc(recFilterCost.fund)}: ${pc0(recFilterCost.x.s.hosp)} of hospital bills, ${pc0(recFilterCost.x.s.nogap)} no-gap doctors${recFilterCost.x.blend?.small ? `<span class="info" tabindex="0" role="button" aria-label="Blended figures">i<span class="tip" role="tooltip">${esc(recBlendNote(recFilterCost.code, recFilterCost.x))}</span></span>` : ''}) costs <b>${fmt(rd(list[0].total, recFilterCost.r.total))}</b> a year less.` : ''} <button type="button" class="linkbtn" data-recfilteroff>Show every fund</button></div>`);
+    parts.push(`<div class="notice key">Showing only funds that ${recLevelsTxt()} in ${esc(S.stateCode)}: <b>${c.n} of ${c.m}</b> fund${c.m === 1 ? '' : 's'} with hospital cover.${c.n ? ' The cheapest option and the savings are among these.' : ''}${c.noFigures.length ? ` Funds without published figures (${esc(c.noFigures.join(', '))}) are left out.` : ''} Your existing cover is always shown.${recFilterCost ? ` Leaving out ${c.m - c.n} fund${c.m - c.n === 1 ? '' : 's'}; the cheapest option left out (${esc(recFilterCost.fund)}: ${pc0(recFilterCost.x.s.hosp)} of hospital bills, ${pc0(recFilterCost.x.s.nogap)} no-gap doctors${recBlendNote(recFilterCost.code, recFilterCost.x) ? `<span class="info" tabindex="0" role="button" aria-label="About these figures">i<span class="tip" role="tooltip">${esc(recBlendNote(recFilterCost.code, recFilterCost.x))}</span></span>` : ''}) costs <b>${fmt(rd(list[0].total, recFilterCost.r.total))}</b> a year less.` : ''} <button type="button" class="linkbtn" data-recfilteroff>Show every fund</button></div>`);
   }
   if (!list.length) {
     lastList = list;
@@ -5176,31 +5197,62 @@ let onceLines = { stay: '', agree: '' }, lastTopN = 3;
 // ---- Each fund's track record (privatehealth.gov.au, from the Private Health Insurance Ombudsman): across all its
 // members, the share of hospital charges it covered and of in-hospital medical services with no gap, by state, beside
 // the industry result. Shown for information only: it isn't in the prices or the ranking.
-let fundStats = null;
-const statsReady = fetch('data/fundstats.json').then((r) => (r.ok ? r.json() : null)).then((s) => { fundStats = s; }).catch(() => {});
+let fundStats = null, fundHist = null;
+const statsReady = Promise.all([
+  fetch('data/fundstats.json').then((r) => (r.ok ? r.json() : null)).then((s) => { fundStats = s; }).catch(() => {}),
+  // past years (PHIO State of the Health Funds reports, then privatehealth.gov.au): each fund's usual figure, not one year's
+  fetch('data/fundhist.json').then((r) => (r.ok ? r.json() : null)).then((h) => { fundHist = h; }).catch(() => {}),
+]);
 const recShort = (code) => FUND_NAME[code] || meta?.funds?.[code]?.name || code;
-// The figures used for a fund in the household's state, weighted by how reliable its own state figure is (TRACK_WEIGHT):
-// a big fund, or a fund in its home state, keeps (nearly) its state figure; a small fund elsewhere leans on its
-// Australia-wide record, shifted by how the state differs across the industry. A fund without a state figure uses its
-// national one shifted the same way. Every use (dots, table, filter, medians, doctors' gaps, near ties, tips) goes
-// through here. blend: { w, home, raw (state figures), natl (national), small } for the 'blended' notes.
+// The figures used for a fund in the household's state: the median of its last three published years of state figures
+// (TRACK_HIST; the mean of two), so one odd year either way doesn't decide it — the reports show a fund's out-of-state
+// figures are steady (Mildura's WA no-gap share 62%, 60%, then 94%). Brands share their insurer's history (the regulator
+// reports them together). With only the latest year (no history), the old blend applies: that year's state figure
+// weighted by how reliable it is (TRACK_WEIGHT), leaning on the national record (shifted by how the state differs) for a
+// small fund outside its home state; a fund without a state figure uses its national one shifted the same way. Every use
+// (dots, table, filter, medians, doctors' gaps, near ties, tips) goes through here.
+// blend: { w, home, raw (latest state figures), natl (national), small, hist: { k: { v, how, n, years, cur } } }.
 const REC_KEYS = ['hosp', 'nogap', 'known', 'extras'];
 const recBlendCache = new Map();
+// a fund's state figures year by year (oldest first): [{ y, v }]
+function recSeries(code, st, k) {
+  const src = TRACK_HIST.parent[code] || code;
+  const out = [];
+  for (const [y, yr] of Object.entries(fundHist?.years || {}).sort(([a], [b]) => a.localeCompare(b))) {
+    const v = (yr.funds?.[src] || yr.funds?.[code])?.[st]?.[k];
+    if (v != null) out.push({ y, v });
+  }
+  return out;
+}
 function recBlend(code, st = S.stateCode) {
   const f = fundStats?.funds?.[code];
   if (!f) return null;
-  const key = `${code}|${st}|${fundStats.asOf || ''}`;
+  const key = `${code}|${st}|${fundStats.asOf || ''}|${fundHist ? Object.keys(fundHist.years || {}).join() : ''}`;
   if (recBlendCache.has(key)) return recBlendCache.get(key);
   const ind = fundStats.industry?.byState || {};
   const raw = f.byState?.[st] || null, natl = f.byState?.AUS || null;
   const home = [code, ...(f.group || [])].some((c) => TRACK_WEIGHT.home[c] === st);
   const w = fundWeight(f.share ?? TRACK_WEIGHT.unknownShare, home, TRACK_WEIGHT.K);
-  const s = {};
+  const s = {}, hist = {};
+  let blended = false;
   for (const k of REC_KEYS) {
+    const ser = recSeries(code, st, k);
+    // the latest year from the live figures, if the history hasn't got it yet
+    if (raw?.[k] != null && (!ser.length || ser[ser.length - 1].v !== raw[k])) {
+      const last = ser[ser.length - 1];
+      if (!last || last.y !== (fundHist?.latest || '')) ser.push({ y: 'latest', v: raw[k] });
+    }
+    const hf = historyFigure(ser.map((x) => x.v), TRACK_HIST.years);
+    if (hf) {
+      s[k] = hf.v;
+      hist[k] = { ...hf, years: ser.slice(-TRACK_HIST.years), cur: raw?.[k] ?? null };
+      continue;
+    }
     const eff = ind[st]?.[k] != null && ind.AUS?.[k] != null ? ind[st][k] - ind.AUS[k] : 0;
     s[k] = blendFigure(raw?.[k] ?? null, natl?.[k] ?? null, raw ? w : 0, eff);
+    if (s[k] != null) blended = true;
   }
-  const out = { s, w: raw ? w : 0, home, raw, natl, small: !raw || (!home && w < TRACK_WEIGHT.smallBelow) };
+  const out = { s, w: raw ? w : 0, home, raw, natl, hist, small: blended && (!raw || (!home && w < TRACK_WEIGHT.smallBelow)) };
   recBlendCache.set(key, out);
   return out;
 }
@@ -5216,15 +5268,41 @@ function fundRecord(code) {
   if (f.byState?.AUS && ind.AUS) return { f, s: f.byState.AUS, ind: ind.AUS, tgt: { ...ind.AUS, ...tgt }, where: 'Australia', aus: true };
   return null;
 }
-// 'Mildura Health in WA: few members here, so this blends its WA figure (94%) with its national record (82%) → 84%'
+// The note beside a fund's figures:
+//  - history: 'Mildura Health in WA: no gap on 62% of doctors' services over the last three reports (94% this year)',
+//    when this year is TRACK_HIST.noteDiff points or more from the fund's usual figure;
+//  - blend (no history): 'Mildura Health in WA: few members here, so this blends its WA figure (94%) with its national ...';
+//  - brand: 'ahm: figures cover all Medibank and ahm members (reported together)'.
+const REC_PHRASE = { hosp: (v) => `covered ${v} of members' hospital bills`, nogap: (v) => `no gap on ${v} of doctors' services`, known: (v) => `no gap or a known gap on ${v} of doctors' services`, extras: (v) => `paid back ${v} of members' extras charges` };
 function recBlendNote(code, x, keys = S.want === 'E' ? ['extras'] : ['hosp', 'nogap']) {
   const b = x?.blend;
-  if (!b?.small) return '';
-  const nm = recShort(code), pc = (v) => `${Math.round(v)}%`;
+  if (!b) return '';
+  const nm = recShort(code), pc = (v) => `${Math.round(v)}%`, st = S.stateCode;
+  const out = [];
+  const par = TRACK_HIST.parent[code];
+  if (par) out.push(`${nm}: figures cover all ${recShort(par)} and ${nm} members (reported together)`);
+  const hk = keys.filter((k) => b.hist?.[k] && b.hist[k].cur != null && Math.abs(b.hist[k].cur - b.hist[k].v) >= TRACK_HIST.noteDiff);
+  if (hk.length) {
+    const yrs = (k) => (b.hist[k].n >= 3 ? 'the last three reports' : 'the last two reports');
+    out.push(`${par ? '' : `${nm} in ${st}: `}${hk.map((k) => `${REC_PHRASE[k](pc(b.hist[k].v))} over ${yrs(k)} (${pc(b.hist[k].cur)} this year)`).join('; ')}`);
+  }
   const what = { hosp: 'hospital bills', nogap: 'no-gap doctors', known: 'known gap', extras: 'extras paid back' };
-  if (!b.raw) return `${nm} publishes no ${S.stateCode} figures, so its national record is used, adjusted for ${S.stateCode}`;
-  const parts = keys.filter((k) => b.raw[k] != null && b.natl?.[k] != null).map((k) => `${what[k]} ${pc(b.raw[k])} in ${S.stateCode}, ${pc(b.natl[k])} nationally → ${pc(x.s[k])}`);
-  return parts.length ? `${nm} in ${S.stateCode}: few members here, so this blends its ${S.stateCode} figures with its national record (${parts.join('; ')})` : '';
+  if (b.small) {
+    if (!b.raw) out.push(`${nm} publishes no ${st} figures, so its national record is used, adjusted for ${st}`);
+    else {
+      const parts = keys.filter((k) => !b.hist?.[k] && b.raw[k] != null && b.natl?.[k] != null).map((k) => `${what[k]} ${pc(b.raw[k])} in ${st}, ${pc(b.natl[k])} nationally → ${pc(x.s[k])}`);
+      if (parts.length) out.push(`${nm} in ${st}: few members here, so this blends its ${st} figures with its national record (${parts.join('; ')})`);
+    }
+  }
+  return out.join('. ');
+}
+// the short tag beside a figure in the comparison table
+function recNoteTag(code, x, keys = S.want === 'E' ? ['extras'] : ['hosp', 'nogap']) {
+  const b = x?.blend;
+  if (!b) return '';
+  if (keys.some((k) => { const h = b.hist?.[k]; return h && h.cur != null && Math.abs(h.cur - h.v) >= TRACK_HIST.noteDiff; })) return `usual figure: ${keys.length === 1 && b.hist?.[keys[0]] ? `${Math.round(b.hist[keys[0]].cur)}% this year` : 'this year differs'}`;
+  if (b.small) return `blended: few members in ${S.stateCode}`;
+  return '';
 }
 // The level each fund's record is measured against (Hospital options: "Fund track record"): by default the median of all
 // funds' figures for the household's state (funds that report together count once; a fund without figures for the state
@@ -5360,7 +5438,7 @@ function gapSource(r) {
   const hs = [...new Map(prods.filter((p) => p.k === 'H' || p.k === 'C').map((p) => [p.f, p])).values()];
   if (!hs.length) return '';
   const where = (p) => (fundRecord(p.f)?.aus ? 'Australia-wide' : `in ${S.stateCode}`);
-  return hs.map((p) => { const v = noGapOf(p); const x = fundRecord(p.f); return v == null ? '' : `${esc(provName(p))} pays no gap on ${Math.round(v)}% of medical services ${where(p)}${x ? (x.blend?.small ? ` (blended with its national record: few members in ${esc(S.stateCode)})` : '') : ' (industry figure)'}`; }).filter(Boolean).join('; ');
+  return hs.map((p) => { const v = noGapOf(p); const x = fundRecord(p.f); return v == null ? '' : `${esc(provName(p))} pays no gap on ${Math.round(v)}% of medical services ${where(p)}${x ? (x.blend?.hist?.nogap ? ` (its usual figure over the last ${x.blend.hist.nogap.n >= 3 ? 'three' : 'two'} reports${x.blend.hist.nogap.cur != null && Math.abs(x.blend.hist.nogap.cur - x.blend.hist.nogap.v) >= TRACK_HIST.noteDiff ? `; ${Math.round(x.blend.hist.nogap.cur)}% this year` : ''})` : x.blend?.small ? ` (blended with its national record: few members in ${esc(S.stateCode)})` : '') : ' (industry figure)'}`; }).filter(Boolean).join('; ');
 }
 // what the gaps are for: 'your planned stay', 'the birth', or both
 function gapWhat() {
@@ -5388,7 +5466,7 @@ function recFilterInfo() {
 }
 function recInfo() {
   const asOf = fundStats?.asOf ? new Date(fundStats.asOf).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }) : '';
-  return `<span class="info" tabindex="0" role="button" aria-label="About the fund's track record">i<span class="tip" role="tooltip">Across all the fund's members in your state in the latest year published: the share of hospital charges the fund covered, and the share of in-hospital medical services (surgeons, anaesthetists and other doctors) with no gap to pay. Green is 2 points or more above the median of all funds in your state (or above the levels you set, while only funds meeting them are compared), amber 2 or more below (complaints: fewer or more than the fund's share of members by a quarter); hover a dot for the figures. They reflect each fund's agreements with hospitals and doctors and its mix of members, not your policy. A small fund outside its home state may have only a few members there, so its state figure is blended with its national record (adjusted for how the state differs); big funds and home-state funds keep their own state figures. They aren't in the prices, except that the no-gap share sets the estimated doctors' gaps on any planned stay or birth, and between options a few dollars apart the better record is preferred. Funds in one group report together. Source: privatehealth.gov.au (Private Health Insurance Ombudsman)${asOf ? `, ${asOf}` : ''}.</span></span>`;
+  return `<span class="info" tabindex="0" role="button" aria-label="About the fund's track record">i<span class="tip" role="tooltip">Across all the fund's members in your state, its usual figures: the median of the last three years published (so one odd year either way doesn't decide it): the share of hospital charges the fund covered, and the share of in-hospital medical services (surgeons, anaesthetists and other doctors) with no gap to pay. Green is 2 points or more above the median of all funds in your state (or above the levels you set, while only funds meeting them are compared), amber 2 or more below (complaints: fewer or more than the fund's share of members by a quarter); hover a dot for the figures. They reflect each fund's agreements with hospitals and doctors and its mix of members, not your policy. Brands the regulator reports with their insurer (ahm with Medibank, GU Health with nib, see-u with HBF, RT Health with HCF) share its figures. A fund with only this year's figures published: a small fund outside its home state leans on its national record (adjusted for how the state differs). They aren't in the prices, except that the no-gap share sets the estimated doctors' gaps on any planned stay or birth, and between options a few dollars apart the better record is preferred. Sources: the Private Health Insurance Ombudsman's State of the Health Funds reports (past years) and privatehealth.gov.au${asOf ? ` (${asOf})` : ''}.</span></span>`;
 }
 // The scorecard: three dots per fund, coloured against the state's industry result (2 points either side; complaints
 // against the fund's share of members, 25% either side): hospital bills covered, no-gap doctors, complaints. Extras
@@ -5476,7 +5554,7 @@ function recordRows(cols, row) {
   const cell = (r, kind, fn, mark = false) => {
     const fs = fundsOf(r, kind);
     if (!fs.length) return `<span class="no">${!(r.products || []).length ? 'No cover' : kind === 'H' ? 'No hospital cover' : kind === 'E' ? 'No extras' : '–'}</span>`;
-    const lines = fs.map((code) => { const x = fundRecord(code); const v = x ? fn(x, code) : null; const bn = recBlendNote(code, x); return { code, v: v == null ? '<span class="no">not published</span>' : `${v}${bn && mark ? `<span class="sm rec-bl" title="${esc(bn)}">blended: few members in ${esc(S.stateCode)}</span>` : ''}`, aus: x?.aus }; });
+    const lines = fs.map((code) => { const x = fundRecord(code); const v = x ? fn(x, code) : null; const ks = typeof mark === 'string' ? [mark] : undefined; const bn = recBlendNote(code, x, ks), tag = recNoteTag(code, x, ks); return { code, v: v == null ? '<span class="no">not published</span>' : `${v}${bn && tag && mark ? `<span class="sm rec-bl" title="${esc(bn)}">${esc(tag)}</span>` : ''}`, aus: x?.aus }; });
     if (lines.length === 1) return `${lines[0].v}${lines[0].aus ? '<span class="sm">Australia-wide</span>' : ''}`;
     return `<div class="hstack">${lines.map((l) => `<span class="rec-cell"><span class="sm">${esc(recShort(l.code))}:</span> ${l.v}</span>`).join('')}</div>`;
   };
@@ -5488,11 +5566,11 @@ function recordRows(cols, row) {
   const out = [`<tr class="grp hgrp rgrp"><td><button type="button" class="hosptog" data-rectog aria-expanded="${open}"><span class="chev" aria-hidden="true"></span>Fund track record<span class="sm">all the fund's members in ${esc(S.stateCode)}: charges covered, no-gap services, complaints (government data)</span></button>${recInfo()}</td>${cols.map((c) => `<td class="${c.cls}"><div class="rsum"${open ? ' hidden' : ''}>${sum(c.r)}</div></td>`).join('')}</tr>`];
   const body = [];
   if (S.want !== 'E') {
-    body.push(row(`Hospital charges covered<span class="sm">${recFilterOn() && !recAny('hosp') ? `your level ${recLevel('hosp')}%` : `median ${recMedRound('hosp')}%`} · industry ${pc1(indSt.hosp)}</span>`, (r) => cell(r, 'H', byS('hosp'), true)));
-    body.push(row(`Medical services with no gap<span class="sm">in hospital · ${recFilterOn() && !recAny('nogap') ? `your level ${recLevel('nogap')}%` : `median ${recMedRound('nogap')}%`} · industry ${pc1(indSt.nogap)}</span>`, (r) => cell(r, 'H', byS('nogap'), true)));
-    body.push(row(`No gap, or a gap known up front<span class="sm">industry ${pc1(indSt.known)}</span>`, (r) => cell(r, 'H', byS('known'), true)));
+    body.push(row(`Hospital charges covered<span class="sm">${recFilterOn() && !recAny('hosp') ? `your level ${recLevel('hosp')}%` : `median ${recMedRound('hosp')}%`} · industry ${pc1(indSt.hosp)}</span>`, (r) => cell(r, 'H', byS('hosp'), 'hosp')));
+    body.push(row(`Medical services with no gap<span class="sm">in hospital · ${recFilterOn() && !recAny('nogap') ? `your level ${recLevel('nogap')}%` : `median ${recMedRound('nogap')}%`} · industry ${pc1(indSt.nogap)}</span>`, (r) => cell(r, 'H', byS('nogap'), 'nogap')));
+    body.push(row(`No gap, or a gap known up front<span class="sm">industry ${pc1(indSt.known)}</span>`, (r) => cell(r, 'H', byS('known'), 'known')));
   }
-  if (S.want !== 'H') body.push(row(`Extras charges paid back<span class="sm">industry ${pc1(indSt.extras)}</span>`, (r) => cell(r, 'E', byS('extras'), true)));
+  if (S.want !== 'H') body.push(row(`Extras charges paid back<span class="sm">industry ${pc1(indSt.extras)}</span>`, (r) => cell(r, 'E', byS('extras'), 'extras')));
   body.push(row('Ombudsman complaints<span class="sm">share of complaints vs share of members (fewer is better)</span>', (r) => cell(r, 'A', (x) => (x.f.complaints == null ? null : `<b class="rec-v rec-${x.f.share != null && x.f.complaints <= x.f.share * 0.8 ? 'up' : x.f.share != null && x.f.complaints >= x.f.share * 1.5 && x.f.share >= 1 ? 'dn' : 'eq'}">${pc1(x.f.complaints)}</b> <span class="hint">of complaints, ${pc1(x.f.share)} of members</span>`))));
   body.push(row(`Members staying a year<span class="sm">hospital cover · industry ${pc1(ind.retention)}</span>`, (r) => cell(r, 'A', (x) => recFig(x.f.retention, ind.retention))));
   body.push(row(`Benefits paid out<span class="sm">share of premiums · industry ${pc1(ind.benefits)}</span>`, (r) => cell(r, 'A', (x) => recFig(x.f.benefits, ind.benefits))));
@@ -5719,7 +5797,7 @@ function footer() {
   $('footer').innerHTML = `
     <div><b>Data:</b> premiums, limits and published benefits from the Australian Government's PrivateHealth.gov.au data (extract ${esc(d)}, CC BY 3.0 AU), every policy open to new members from the ${Object.entries(meta?.funds || {}).filter(([f, m]) => m.type === 'Open' && !CORPORATE_ONLY.includes(f)).length || 25} funds anyone can join, including their partner brands. Funds limited to members of a group (${esc((meta?.excludedRestricted || []).join(', ') || 'e.g. Defence Health, Police Health, Teachers Health')}), corporate-only funds and policies (e.g. GU Health) and overseas-visitor cover are left out of the rankings; corporate and members-only policies can still be picked as your existing cover.</div>
     <div><b>How it works:</b> every policy open to new members in your state is priced for your household: premiums after your government rebate (and any age-based discount or Lifetime Health Cover loading), plus what you'd still pay yourself for the services you entered after what each policy pays back, any hospital excess and estimated doctors' gaps for planned stays or a birth, and the Medicare levy surcharge if you'd go without hospital cover. Waiting periods are applied in Year 1. Options are ranked on that yearly total, for your usage, not an average member's.</div>
-    <div><b>Fund track record:</b> each fund's share of hospital charges covered and of in-hospital medical services with no gap, by state, with its Ombudsman complaints, member retention, benefits paid and running costs, from privatehealth.gov.au (Private Health Insurance Ombudsman${fundStats?.asOf ? `, retrieved ${esc(new Date(fundStats.asOf).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }))}` : ''}). They describe all the fund's members, not your policy. They don't change premiums; the no-gap share sets the estimated doctors' gaps on any planned stay or birth you enter (about ${DOCTOR_GAP.servicesPerStay} medical services a stay, ${DOCTOR_GAP.servicesPerBirth} for a birth, at APRA's average gap of ${fmt(DOCTOR_GAP.perService)} a service where one is charged, ${fmt(DOCTOR_GAP.birthPerService)} in obstetrics), and between options within about $150 a year the one whose fund has the clearly better record is picked.</div>
+    <div><b>Fund track record:</b> each fund's share of hospital charges covered and of in-hospital medical services with no gap, by state (the median of each fund's last three published years${fundHist?.years ? `: ${esc(Object.entries(fundHist.years).filter(([, y]) => y.scope === 'state').map(([y]) => y).slice(-3).join(', '))}` : ''}), with its Ombudsman complaints, member retention, benefits paid and running costs, from the Private Health Insurance Ombudsman's State of the Health Funds reports and privatehealth.gov.au${fundStats?.asOf ? ` (retrieved ${esc(new Date(fundStats.asOf).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }))})` : ''}. They describe all the fund's members, not your policy. They don't change premiums; the no-gap share sets the estimated doctors' gaps on any planned stay or birth you enter (about ${DOCTOR_GAP.servicesPerStay} medical services a stay, ${DOCTOR_GAP.servicesPerBirth} for a birth, at APRA's average gap of ${fmt(DOCTOR_GAP.perService)} a service where one is charged, ${fmt(DOCTOR_GAP.birthPerService)} in obstetrics), and between options within about $150 a year the one whose fund has the clearly better record is picked.</div>
     <div><b>How it's funded:</b> Cover Compass is an independent tool. It isn't paid by health funds, earns no commission and has no sponsored or paid placements: no fund can pay to be ranked higher. There's no account, and no one will phone or email you; your answers stay in your browser (or in a link you choose to share).</div>
     <div><b>Rebate:</b> rebate percentages for ${esc(REBATE.ratesPeriod)}; income thresholds for ${esc(REBATE.thresholdsYear)}. The rebate is applied after any age-based discount and isn't paid on the LHC loading.</div>
     <div><b>Not included:</b> doctors' gap fees for hospital treatment (specialist, surgeon and anaesthetist charges above the Medicare and fund benefit). These depend on your doctors and whether they use the fund's gap-cover scheme.</div>
