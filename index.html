@@ -719,6 +719,8 @@ footer a { color: var(--accent); }
 /* the fund track record scorecard: coloured dots against the state's industry result */
 .pnote.rec .rec-l { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; }
 .pnote.rec .rec-n { font-weight: 600; }
+.pnote.rec .rec-b { flex-basis: 100%; font-size: 0.78rem; color: var(--muted); line-height: 1.3; }
+.rec-bl { display: block; font-style: italic; }
 .rdot { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--fg); cursor: help; }
 .rdot i { width: 9px; height: 9px; border-radius: 50%; background: #b8c2bd; flex: none; }
 .rdot.rd-up i { background: var(--good); }
@@ -1817,6 +1819,21 @@ const DOCTOR_GAP = { perService: 271, servicesPerStay: 8, birthPerService: 804, 
 // position at the bottom of each slider, so that figure is ignored.
 const TRACK_FILTER = { defaultOffset: -4, showCost: true, anyStop: true };
 
+// How much to trust each fund's own figures for a state (privatehealth.gov.au publishes them for every state, but a
+// small fund outside its home state may have only a handful of members there, so its state figure is mostly chance).
+// The figure used is w × the state figure + (1 − w) × (the fund's Australia-wide figure + how the state differs across
+// the industry), with w = national market share ÷ (share + K): with K = 1.5, Bupa, Medibank, HCF and nib keep 87–95%
+// of their own state figure and a 0.3% fund about 17%. In a fund's home state (where most of its members are) w = 1.
+// unknownShare: a fund with no published share. smallBelow: figures with w below this are marked as blended.
+// Home states from each fund's own description on privatehealth.gov.au (HBF 'based in WA', Health Partners 'South
+// Aussies', Queensland Country 'Queensland and the Northern Territory', St Lukes 'established in Tasmania', Hunter
+// Health Insurance) and where each regional fund is based (Mildura, GMHBA Geelong, Latrobe Valley, Westfund Lithgow,
+// Phoenix Newcastle, HCi Hobart, HIF Perth, Peoplecare Wollongong). see-u reports with HBF.
+const TRACK_WEIGHT = {
+  K: 1.5, unknownShare: 0.3, smallBelow: 0.5,
+  home: { HBF: 'WA', CPS: 'WA', HIF: 'WA', MDH: 'VIC', GMH: 'VIC', LHS: 'VIC', WFD: 'NSW', PWA: 'NSW', CDH: 'NSW', LHM: 'NSW', SPS: 'SA', QCH: 'QLD', SLM: 'TAS', HCI: 'TAS' },
+};
+
 // Starting points for common situations. Typical usage patterns (not statistical averages) — the person
 // edits everything after picking one. Usage is per person: 0 = you, 1 = partner, then children.
 const PRESETS = [
@@ -2909,6 +2926,20 @@ function hospitalCosts(p, q) {
  * medical services that carry a gap x the average gap where one is charged (DOCTOR_GAP). docGap = { noGap: { [fundCode]:
  * share with no gap, 0-1 }, fallback } for the household's state; nothing without it. A birth uses the obstetric figures.
  */
+// Reliability weighting of a fund's state track-record figures (config TRACK_WEIGHT): how much of the fund's own state
+// figure to keep, from its national market share (%) and whether the state is its home state
+function fundWeight(share, home, K = 1.5) {
+  if (home) return 1;
+  const s = Math.max(0, Number(share) || 0);
+  return s / (s + K);
+}
+// w × the state figure + (1 − w) × (the national figure + the state's industry difference); either figure may be missing
+function blendFigure(stateV, natV, w, stateEffect = 0) {
+  const nat = natV == null ? null : Math.min(100, Math.max(0, natV + (stateEffect || 0)));
+  if (stateV == null) return nat;
+  if (nat == null) return stateV;
+  return Math.round((w * stateV + (1 - w) * nat) * 10) / 10;
+}
 function doctorGaps(p, stays, docGap) {
   if (!docGap || !stays?.length || !(p.k === 'H' || p.k === 'C')) return 0;
   const ng = docGap.noGap?.[p.f] ?? docGap.fallback;
@@ -4472,7 +4503,7 @@ async function compute() {
     const left = rank(dataAll, query(S.preferred)).filter((r) => !recFunds(r).every(recFundPasses)).sort((a, b) => a.total - b.total)[0];
     const code = left && recFunds(left).find((c) => !recFundPasses(c));
     const x = code && fundRecord(code);
-    if (left && x && left.total < list[0].total - 0.5) recFilterCost = { r: left, fund: recShort(code), x };
+    if (left && x && left.total < list[0].total - 0.5) recFilterCost = { r: left, fund: recShort(code), x, code };
   }
   const current = evaluateCurrent(true);
   if (current && months) {
@@ -4821,10 +4852,11 @@ function render(list, anyMap, netMap, data, current) {
   // "Only compare funds that meet these levels": which funds are in, and that the cheapest and the savings are among them
   if (recFilterOn() && recFilterCount) {
     const c = recFilterCount;
-    parts.push(`<div class="notice key">Showing only funds that ${recLevelsTxt()} in ${esc(S.stateCode)}: <b>${c.n} of ${c.m}</b> fund${c.m === 1 ? '' : 's'} with hospital cover.${c.n ? ' The cheapest option and the savings are among these.' : ''}${c.noFigures.length ? ` Funds without published figures (${esc(c.noFigures.join(', '))}) are left out.` : ''} Your existing cover is always shown.${recFilterCost ? ` Leaving out ${c.m - c.n} fund${c.m - c.n === 1 ? '' : 's'}; the cheapest option left out (${esc(recFilterCost.fund)}: ${pc0(recFilterCost.x.s.hosp)} of hospital bills, ${pc0(recFilterCost.x.s.nogap)} no-gap doctors) costs <b>${fmt(rd(list[0].total, recFilterCost.r.total))}</b> a year less.` : ''} <button type="button" class="linkbtn" data-recfilteroff>Show every fund</button></div>`);
+    parts.push(`<div class="notice key">Showing only funds that ${recLevelsTxt()} in ${esc(S.stateCode)}: <b>${c.n} of ${c.m}</b> fund${c.m === 1 ? '' : 's'} with hospital cover.${c.n ? ' The cheapest option and the savings are among these.' : ''}${c.noFigures.length ? ` Funds without published figures (${esc(c.noFigures.join(', '))}) are left out.` : ''} Your existing cover is always shown.${recFilterCost ? ` Leaving out ${c.m - c.n} fund${c.m - c.n === 1 ? '' : 's'}; the cheapest option left out (${esc(recFilterCost.fund)}: ${pc0(recFilterCost.x.s.hosp)} of hospital bills, ${pc0(recFilterCost.x.s.nogap)} no-gap doctors${recFilterCost.x.blend?.small ? `<span class="info" tabindex="0" role="button" aria-label="Blended figures">i<span class="tip" role="tooltip">${esc(recBlendNote(recFilterCost.code, recFilterCost.x))}</span></span>` : ''}) costs <b>${fmt(rd(list[0].total, recFilterCost.r.total))}</b> a year less.` : ''} <button type="button" class="linkbtn" data-recfilteroff>Show every fund</button></div>`);
   }
   if (!list.length) {
     lastList = list;
+    topNow = [];
     parts.push(recFilterOn() ? `<div class="panel loading">No policy from a fund that meets your track record levels (funds that ${recLevelsTxt(false)}) fits what you asked for. Lower a slider under <b>Hospital: Fund track record</b>, or <button type="button" class="linkbtn" data-recfilteroff>show every fund</button>.</div>` : `<div class="panel loading">No policies match. Try a lower hospital tier, a higher excess, or fewer must-cover categories.</div>`);
     $('results').innerHTML = parts.join('');
   alignCards();
@@ -5137,7 +5169,31 @@ let onceLines = { stay: '', agree: '' }, lastTopN = 3;
 let fundStats = null;
 const statsReady = fetch('data/fundstats.json').then((r) => (r.ok ? r.json() : null)).then((s) => { fundStats = s; }).catch(() => {});
 const recShort = (code) => FUND_NAME[code] || meta?.funds?.[code]?.name || code;
-// the figures for the person's state, or Australia-wide when the fund has too few members there to report
+// The figures used for a fund in the household's state, weighted by how reliable its own state figure is (TRACK_WEIGHT):
+// a big fund, or a fund in its home state, keeps (nearly) its state figure; a small fund elsewhere leans on its
+// Australia-wide record, shifted by how the state differs across the industry. A fund without a state figure uses its
+// national one shifted the same way. Every use (dots, table, filter, medians, doctors' gaps, near ties, tips) goes
+// through here. blend: { w, home, raw (state figures), natl (national), small } for the 'blended' notes.
+const REC_KEYS = ['hosp', 'nogap', 'known', 'extras'];
+const recBlendCache = new Map();
+function recBlend(code, st = S.stateCode) {
+  const f = fundStats?.funds?.[code];
+  if (!f) return null;
+  const key = `${code}|${st}|${fundStats.asOf || ''}`;
+  if (recBlendCache.has(key)) return recBlendCache.get(key);
+  const ind = fundStats.industry?.byState || {};
+  const raw = f.byState?.[st] || null, natl = f.byState?.AUS || null;
+  const home = [code, ...(f.group || [])].some((c) => TRACK_WEIGHT.home[c] === st);
+  const w = fundWeight(f.share ?? TRACK_WEIGHT.unknownShare, home, TRACK_WEIGHT.K);
+  const s = {};
+  for (const k of REC_KEYS) {
+    const eff = ind[st]?.[k] != null && ind.AUS?.[k] != null ? ind[st][k] - ind.AUS[k] : 0;
+    s[k] = blendFigure(raw?.[k] ?? null, natl?.[k] ?? null, raw ? w : 0, eff);
+  }
+  const out = { s, w: raw ? w : 0, home, raw, natl, small: !raw || (!home && w < TRACK_WEIGHT.smallBelow) };
+  recBlendCache.set(key, out);
+  return out;
+}
 function fundRecord(code) {
   const f = fundStats?.funds?.[code];
   if (!f) return null;
@@ -5145,9 +5201,20 @@ function fundRecord(code) {
   // the dots compare with the levels set while only funds meeting them are compared, else with the state's median
   const lv = (k) => (recFilterOn() && !recAny(k) ? recLevel(k) : recMedRound(k));
   const tgt = { hosp: lv('hosp'), nogap: lv('nogap') };
-  if (f.byState?.[st] && ind[st]) return { f, s: f.byState[st], ind: ind[st], tgt: { ...ind[st], ...tgt }, where: st, aus: false };
+  const b = ind[st] ? recBlend(code, st) : null;
+  if (b && REC_KEYS.some((k) => b.s[k] != null)) return { f, s: b.s, ind: ind[st], tgt: { ...ind[st], ...tgt }, where: st, aus: false, blend: b };
   if (f.byState?.AUS && ind.AUS) return { f, s: f.byState.AUS, ind: ind.AUS, tgt: { ...ind.AUS, ...tgt }, where: 'Australia', aus: true };
   return null;
+}
+// 'Mildura Health in WA: few members here, so this blends its WA figure (94%) with its national record (82%) → 84%'
+function recBlendNote(code, x, keys = S.want === 'E' ? ['extras'] : ['hosp', 'nogap']) {
+  const b = x?.blend;
+  if (!b?.small) return '';
+  const nm = recShort(code), pc = (v) => `${Math.round(v)}%`;
+  const what = { hosp: 'hospital bills', nogap: 'no-gap doctors', known: 'known gap', extras: 'extras paid back' };
+  if (!b.raw) return `${nm} publishes no ${S.stateCode} figures, so its national record is used, adjusted for ${S.stateCode}`;
+  const parts = keys.filter((k) => b.raw[k] != null && b.natl?.[k] != null).map((k) => `${what[k]} ${pc(b.raw[k])} in ${S.stateCode}, ${pc(b.natl[k])} nationally → ${pc(x.s[k])}`);
+  return parts.length ? `${nm} in ${S.stateCode}: few members here, so this blends its ${S.stateCode} figures with its national record (${parts.join('; ')})` : '';
 }
 // The level each fund's record is measured against (Hospital options: "Fund track record"): by default the median of all
 // funds' figures for the household's state (funds that report together count once; a fund without figures for the state
@@ -5164,7 +5231,7 @@ function recVals(k) {
     const g = (f.group || [code]).slice().sort().join('+');
     if (seen.has(g)) continue;
     seen.add(g);
-    const v = f.byState?.[S.stateCode]?.[k] ?? f.byState?.AUS?.[k];
+    const v = recBlend(code)?.s?.[k] ?? f.byState?.AUS?.[k];
     if (v != null) vals.push(v);
   }
   vals.sort((a, b) => a - b);
@@ -5283,7 +5350,7 @@ function gapSource(r) {
   const hs = [...new Map(prods.filter((p) => p.k === 'H' || p.k === 'C').map((p) => [p.f, p])).values()];
   if (!hs.length) return '';
   const where = (p) => (fundRecord(p.f)?.aus ? 'Australia-wide' : `in ${S.stateCode}`);
-  return hs.map((p) => { const v = noGapOf(p); return v == null ? '' : `${esc(provName(p))} pays no gap on ${Math.round(v)}% of medical services ${where(p)}${fundRecord(p.f) ? '' : ' (industry figure)'}`; }).filter(Boolean).join('; ');
+  return hs.map((p) => { const v = noGapOf(p); const x = fundRecord(p.f); return v == null ? '' : `${esc(provName(p))} pays no gap on ${Math.round(v)}% of medical services ${where(p)}${x ? (x.blend?.small ? ` (blended with its national record: few members in ${esc(S.stateCode)})` : '') : ' (industry figure)'}`; }).filter(Boolean).join('; ');
 }
 // what the gaps are for: 'your planned stay', 'the birth', or both
 function gapWhat() {
@@ -5311,7 +5378,7 @@ function recFilterInfo() {
 }
 function recInfo() {
   const asOf = fundStats?.asOf ? new Date(fundStats.asOf).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }) : '';
-  return `<span class="info" tabindex="0" role="button" aria-label="About the fund's track record">i<span class="tip" role="tooltip">Across all the fund's members in your state in the latest year published: the share of hospital charges the fund covered, and the share of in-hospital medical services (surgeons, anaesthetists and other doctors) with no gap to pay. Green is 2 points or more above the median of all funds in your state (or above the levels you set, while only funds meeting them are compared), amber 2 or more below (complaints: fewer or more than the fund's share of members by a quarter); hover a dot for the figures. They reflect each fund's agreements with hospitals and doctors and its mix of members, not your policy. They aren't in the prices, except that the no-gap share sets the estimated doctors' gaps on any planned stay or birth, and between options a few dollars apart the better record is preferred. Funds in one group report together. Source: privatehealth.gov.au (Private Health Insurance Ombudsman)${asOf ? `, ${asOf}` : ''}.</span></span>`;
+  return `<span class="info" tabindex="0" role="button" aria-label="About the fund's track record">i<span class="tip" role="tooltip">Across all the fund's members in your state in the latest year published: the share of hospital charges the fund covered, and the share of in-hospital medical services (surgeons, anaesthetists and other doctors) with no gap to pay. Green is 2 points or more above the median of all funds in your state (or above the levels you set, while only funds meeting them are compared), amber 2 or more below (complaints: fewer or more than the fund's share of members by a quarter); hover a dot for the figures. They reflect each fund's agreements with hospitals and doctors and its mix of members, not your policy. A small fund outside its home state may have only a few members there, so its state figure is blended with its national record (adjusted for how the state differs); big funds and home-state funds keep their own state figures. They aren't in the prices, except that the no-gap share sets the estimated doctors' gaps on any planned stay or birth, and between options a few dollars apart the better record is preferred. Funds in one group report together. Source: privatehealth.gov.au (Private Health Insurance Ombudsman)${asOf ? `, ${asOf}` : ''}.</span></span>`;
 }
 // The scorecard: three dots per fund, coloured against the state's industry result (2 points either side; complaints
 // against the fund's share of members, 25% either side): hospital bills covered, no-gap doctors, complaints. Extras
@@ -5319,12 +5386,14 @@ function recInfo() {
 const complaintTone = (f) => (f.complaints == null || f.share == null ? '' : f.complaints <= f.share * 0.75 ? 'up' : f.complaints >= f.share * 1.25 ? 'dn' : '');
 function recDots(code, x, compact = false) {
   const { s, ind, f } = x;
+  const bn = recBlendNote(code, x);
+  const blendTip = bn ? `. ${bn}` : '';
   const dot = (tone, label, val, tip) => `<span class="rdot rd-${tone || 'eq'}" title="${esc(tip)}"><i aria-hidden="true"></i>${esc(label)}${val ? ` <b>${esc(val)}</b>` : ''}<span class="sr-only"> (${tone === 'up' ? 'better than the median' : tone === 'dn' ? 'worse than the median' : 'about the median'})</span></span>`;
   const out = [];
-  if (S.want === 'E') out.push(dot(recTone(s.extras, ind.extras), compact ? 'Extras' : 'Extras paid back', pc0(s.extras), `${pc1(s.extras)} of members' extras charges paid back (average ${pc1(ind.extras)})`));
+  if (S.want === 'E') out.push(dot(recTone(s.extras, ind.extras), compact ? 'Extras' : 'Extras paid back', pc0(s.extras), `${pc1(s.extras)} of members' extras charges paid back (average ${pc1(ind.extras)})${blendTip}`));
   else {
-    out.push(dot(recTone(s.hosp, x.tgt.hosp), compact ? 'Hospital' : 'Hospital bills', pc0(s.hosp), `${pc1(s.hosp)} of members' hospital charges covered (against ${recTgtWords('hosp')}; industry ${pc1(ind.hosp)})`));
-    out.push(dot(recTone(s.nogap, x.tgt.nogap), compact ? 'No-gap' : 'No-gap doctors', pc0(s.nogap), `${pc1(s.nogap)} of in-hospital medical services with no gap (against ${recTgtWords('nogap')}; industry ${pc1(ind.nogap)})`));
+    out.push(dot(recTone(s.hosp, x.tgt.hosp), compact ? 'Hospital' : 'Hospital bills', pc0(s.hosp), `${pc1(s.hosp)} of members' hospital charges covered (against ${recTgtWords('hosp')}; industry ${pc1(ind.hosp)})${blendTip}`));
+    out.push(dot(recTone(s.nogap, x.tgt.nogap), compact ? 'No-gap' : 'No-gap doctors', pc0(s.nogap), `${pc1(s.nogap)} of in-hospital medical services with no gap (against ${recTgtWords('nogap')}; industry ${pc1(ind.nogap)})${blendTip}`));
   }
   out.push(dot(complaintTone(f), 'Complaints', '', f.complaints == null ? 'Complaints not published' : `${pc1(f.complaints)} of complaints to the Ombudsman, with ${pc1(f.share)} of members (fewer than its share is better)`));
   return out.join('');
@@ -5339,7 +5408,8 @@ function recordLine(r) {
     // the seller as the card names it ('Frank (GMHBA)'): a brand's figures are its fund's
     const pr = r.products.find((p) => p.f === y.c && (S.want === 'E' ? p.k !== 'H' : p.k !== 'E')) || r.products.find((p) => p.f === y.c);
     const nm = `${esc(pr ? provName(pr) : recShort(y.c))}${y.x.aus ? ' (Australia-wide)' : ''}`;
-    return `<span class="rec-l">${funds.length > 1 || y.x.aus ? `<span class="rec-n">${nm}:</span> ` : ''}${recDots(y.c, y.x)}</span>`;
+    const bn = recBlendNote(y.c, y.x);
+    return `<span class="rec-l">${funds.length > 1 || y.x.aus ? `<span class="rec-n">${nm}:</span> ` : ''}${recDots(y.c, y.x)}${bn ? `<span class="rec-b">${esc(bn)}</span>` : ''}</span>`;
   };
   return `<span class="pnote rec"><span class="rec-h">Fund track record in ${esc(funds.every((y) => y.x.aus) ? 'Australia' : S.stateCode)}${recInfo()}</span>${funds.map(one).join('')}</span>`;
 }
@@ -5393,26 +5463,26 @@ function recordRows(cols, row) {
   if (!cols.some((c) => fundsOf(c.r, 'A').some((code) => fundRecord(code)))) return [];
   const ind = fundStats.industry || {};
   const indSt = ind.byState?.[S.stateCode] || ind.byState?.AUS || {};
-  const cell = (r, kind, fn) => {
+  const cell = (r, kind, fn, mark = false) => {
     const fs = fundsOf(r, kind);
     if (!fs.length) return `<span class="no">${!(r.products || []).length ? 'No cover' : kind === 'H' ? 'No hospital cover' : kind === 'E' ? 'No extras' : '–'}</span>`;
-    const lines = fs.map((code) => { const x = fundRecord(code); const v = x ? fn(x, code) : null; return { code, v: v ?? '<span class="no">not published</span>', aus: x?.aus }; });
+    const lines = fs.map((code) => { const x = fundRecord(code); const v = x ? fn(x, code) : null; const bn = recBlendNote(code, x); return { code, v: v == null ? '<span class="no">not published</span>' : `${v}${bn && mark ? `<span class="sm rec-bl" title="${esc(bn)}">blended: few members in ${esc(S.stateCode)}</span>` : ''}`, aus: x?.aus }; });
     if (lines.length === 1) return `${lines[0].v}${lines[0].aus ? '<span class="sm">Australia-wide</span>' : ''}`;
     return `<div class="hstack">${lines.map((l) => `<span class="rec-cell"><span class="sm">${esc(recShort(l.code))}:</span> ${l.v}</span>`).join('')}</div>`;
   };
   const byS = (k) => (x) => recFig(x.s[k], (x.tgt || x.ind)[k]);
   const open = !!S.recOpen;
   const sum = (r) => (S.want === 'E'
-    ? cell(r, 'E', (x) => `${recFig(x.s.extras, x.ind.extras)} <span class="hint">extras charges paid back</span>`)
-    : cell(r, 'H', (x) => `${recFig(x.s.hosp, x.tgt.hosp)} <span class="hint">hospital charges</span><br>${recFig(x.s.nogap, x.tgt.nogap)} <span class="hint">no-gap medical</span>`));
+    ? cell(r, 'E', (x) => `${recFig(x.s.extras, x.ind.extras)} <span class="hint">extras charges paid back</span>`, true)
+    : cell(r, 'H', (x) => `${recFig(x.s.hosp, x.tgt.hosp)} <span class="hint">hospital charges</span><br>${recFig(x.s.nogap, x.tgt.nogap)} <span class="hint">no-gap medical</span>`, true));
   const out = [`<tr class="grp hgrp rgrp"><td><button type="button" class="hosptog" data-rectog aria-expanded="${open}"><span class="chev" aria-hidden="true"></span>Fund track record<span class="sm">all the fund's members in ${esc(S.stateCode)}: charges covered, no-gap services, complaints (government data)</span></button>${recInfo()}</td>${cols.map((c) => `<td class="${c.cls}"><div class="rsum"${open ? ' hidden' : ''}>${sum(c.r)}</div></td>`).join('')}</tr>`];
   const body = [];
   if (S.want !== 'E') {
-    body.push(row(`Hospital charges covered<span class="sm">${recFilterOn() && !recAny('hosp') ? `your level ${recLevel('hosp')}%` : `median ${recMedRound('hosp')}%`} · industry ${pc1(indSt.hosp)}</span>`, (r) => cell(r, 'H', byS('hosp'))));
-    body.push(row(`Medical services with no gap<span class="sm">in hospital · ${recFilterOn() && !recAny('nogap') ? `your level ${recLevel('nogap')}%` : `median ${recMedRound('nogap')}%`} · industry ${pc1(indSt.nogap)}</span>`, (r) => cell(r, 'H', byS('nogap'))));
-    body.push(row(`No gap, or a gap known up front<span class="sm">industry ${pc1(indSt.known)}</span>`, (r) => cell(r, 'H', byS('known'))));
+    body.push(row(`Hospital charges covered<span class="sm">${recFilterOn() && !recAny('hosp') ? `your level ${recLevel('hosp')}%` : `median ${recMedRound('hosp')}%`} · industry ${pc1(indSt.hosp)}</span>`, (r) => cell(r, 'H', byS('hosp'), true)));
+    body.push(row(`Medical services with no gap<span class="sm">in hospital · ${recFilterOn() && !recAny('nogap') ? `your level ${recLevel('nogap')}%` : `median ${recMedRound('nogap')}%`} · industry ${pc1(indSt.nogap)}</span>`, (r) => cell(r, 'H', byS('nogap'), true)));
+    body.push(row(`No gap, or a gap known up front<span class="sm">industry ${pc1(indSt.known)}</span>`, (r) => cell(r, 'H', byS('known'), true)));
   }
-  if (S.want !== 'H') body.push(row(`Extras charges paid back<span class="sm">industry ${pc1(indSt.extras)}</span>`, (r) => cell(r, 'E', byS('extras'))));
+  if (S.want !== 'H') body.push(row(`Extras charges paid back<span class="sm">industry ${pc1(indSt.extras)}</span>`, (r) => cell(r, 'E', byS('extras'), true)));
   body.push(row('Ombudsman complaints<span class="sm">share of complaints vs share of members (fewer is better)</span>', (r) => cell(r, 'A', (x) => (x.f.complaints == null ? null : `<b class="rec-v rec-${x.f.share != null && x.f.complaints <= x.f.share * 0.8 ? 'up' : x.f.share != null && x.f.complaints >= x.f.share * 1.5 && x.f.share >= 1 ? 'dn' : 'eq'}">${pc1(x.f.complaints)}</b> <span class="hint">of complaints, ${pc1(x.f.share)} of members</span>`))));
   body.push(row(`Members staying a year<span class="sm">hospital cover · industry ${pc1(ind.retention)}</span>`, (r) => cell(r, 'A', (x) => recFig(x.f.retention, ind.retention))));
   body.push(row(`Benefits paid out<span class="sm">share of premiums · industry ${pc1(ind.benefits)}</span>`, (r) => cell(r, 'A', (x) => recFig(x.f.benefits, ind.benefits))));
