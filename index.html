@@ -5305,17 +5305,19 @@ function recNoteTag(code, x, keys = S.want === 'E' ? ['extras'] : ['hosp', 'noga
   return '';
 }
 // The level each fund's record is measured against (Hospital options: "Fund track record"): by default the median of all
-// funds' figures for the household's state (funds that report together count once; a fund without figures for the state
+// joinable funds' figures for the household's state (restricted funds left out; funds that report together count once; a fund without figures for the state
 // uses its Australia-wide ones), rounded to a whole %; the sliders move it in 2% steps. It sets the dot and table colours,
 // and with "Only compare funds that meet these levels" on, options whose hospital fund falls below either level are left
 // out. The near-tie preference and the tips stay on the industry result.
 const recMedCache = new Map();
 function recVals(k) {
   if (!fundStats?.funds) return null;
-  const key = `${S.stateCode}|${k}|${fundStats.asOf || ''}`;
+  const key = `${S.stateCode}|${k}|${fundStats.asOf || ''}|${meta ? 1 : 0}`;
   if (recMedCache.has(key)) return recMedCache.get(key);
   const seen = new Set(), vals = [];
   for (const [code, f] of Object.entries(fundStats.funds)) {
+    // only funds anyone can join: restricted funds (Defence Health, Police Health…) aren't an option, so they don't set the median
+    if (meta?.funds && meta.funds[code]?.type !== 'Open') continue;
     const g = (f.group || [code]).slice().sort().join('+');
     if (seen.has(g)) continue;
     seen.add(g);
