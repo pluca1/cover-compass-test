@@ -280,7 +280,9 @@ details.group[open] > summary::after { transform: rotate(90deg); }
 .rectarget .rt-row { display: grid; gap: 2px; margin: 8px 0 4px; }
 .rectarget .rt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .rectarget .rt-head > label { font-weight: 600; font-size: 14px; }
-.rectarget .rt-step { display: inline-flex; gap: 6px; }
+.rectarget .rt-step { display: inline-flex; align-items: center; gap: 6px; }
+.rectarget .rt-val { min-width: 42px; text-align: right; font-weight: 700; font-size: 15px; color: var(--accent, #1f7a4d); font-variant-numeric: tabular-nums; }
+.rectarget .rt-sliders.off .rt-val { color: var(--muted, #6b7280); }
 .rectarget .rt-step button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface, #fff); color: var(--accent, #1f7a4d); font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer; padding: 0; }
 .rectarget .rt-step button:hover:not(:disabled) { border-color: var(--accent, #1f7a4d); }
 .rectarget .rt-step button:disabled { opacity: .35; cursor: default; }
@@ -1698,15 +1700,12 @@ table.rest .domtag { display: block; margin-top: 3px; font-size: 11.5px; font-we
         <span class="hint">The share of members' hospital bills a fund covers, and of doctors' services it pays with no gap, in your state.</span>
         <label class="toggle"><input type="checkbox" id="rtSwitch"><span><span class="lbl">Consider fund track records</span><br><span class="hint">Only compare funds whose figures are at or above the levels below (your existing cover is always shown).</span></span></label>
         <div class="rt-sliders" id="rt-sliders">
-        <div class="rt-row"><div class="rt-head"><label for="rtHosp">Hospital bills covered</label><span class="rt-step"><button type="button" data-rt="hosp" data-d="-1" aria-label="Lower the hospital bills level">−</button><button type="button" data-rt="hosp" data-d="1" aria-label="Raise the hospital bills level">+</button></span></div>
+        <div class="rt-row"><div class="rt-head"><label for="rtHosp">Avg hospital bills covered</label><span class="rt-step"><span class="rt-val" id="rtHosp-out"></span><button type="button" data-rt="hosp" data-d="-1" aria-label="Lower the hospital bills level">−</button><button type="button" data-rt="hosp" data-d="1" aria-label="Raise the hospital bills level">+</button></span></div>
           <input type="range" id="rtHosp" min="80" max="96" step="2" aria-describedby="rtHosp-out">
-          <div class="rt-ticks" id="rtHosp-ticks" aria-hidden="true"></div>
-          <span class="hint rt-out" id="rtHosp-out"></span></div>
-        <div class="rt-row"><div class="rt-head"><label for="rtNogap">No-gap doctors</label><span class="rt-step"><button type="button" data-rt="nogap" data-d="-1" aria-label="Lower the no-gap doctors level">−</button><button type="button" data-rt="nogap" data-d="1" aria-label="Raise the no-gap doctors level">+</button></span></div>
+          <div class="rt-ticks" id="rtHosp-ticks" aria-hidden="true"></div></div>
+        <div class="rt-row"><div class="rt-head"><label for="rtNogap">Avg no-gap doctors</label><span class="rt-step"><span class="rt-val" id="rtNogap-out"></span><button type="button" data-rt="nogap" data-d="-1" aria-label="Lower the no-gap doctors level">−</button><button type="button" data-rt="nogap" data-d="1" aria-label="Raise the no-gap doctors level">+</button></span></div>
           <input type="range" id="rtNogap" min="80" max="96" step="2" aria-describedby="rtNogap-out">
-          <div class="rt-ticks" id="rtNogap-ticks" aria-hidden="true"></div>
-          <span class="hint rt-out" id="rtNogap-out"></span></div>
-        <span class="hint">Each starts 4% below the median of funds (marked); move it in 2% steps, or to <b>Any</b> to ignore that figure.</span>
+          <div class="rt-ticks" id="rtNogap-ticks" aria-hidden="true"></div></div>
         </div>
       </div>
 
@@ -3652,7 +3651,7 @@ function renderRecTarget() {
     // the ends and the median: an end label too close to the median is left out so they don't run together
     const f = (g.med - lo) / Math.max(2, g.hi - lo);
     $(`${id}-ticks`).innerHTML = `${f > 0.22 ? `<span class="lo">${g.any != null ? 'Any' : `${g.lo}%`}</span>` : ''}<span class="med" style="left:${(f * 100).toFixed(1)}%${f > 0.78 ? ';transform:translateX(-100%)' : f < 0.22 ? ';transform:none' : ''}">Median ${g.med}%</span>${f < 0.78 ? `<span class="hi">${g.hi}%</span>` : ''}`;
-    $(`${id}-out`).innerHTML = !on ? `<b>Any</b> (median ${g.med}%)` : any ? `<b>Any</b>: ${what.replace(/^of /, '')} not used (median ${g.med}%)` : `<b>At least ${v}%</b> ${what}${v === g.med ? ` (the median of funds in ${esc(S.stateCode)})` : ` (median ${g.med}%${v === g.def && S.recMin?.[k] == null ? `; the default is ${Math.abs(TRACK_FILTER.defaultOffset)} below it` : ''})`}`;
+    $(`${id}-out`).textContent = any ? 'Any' : `${v}%`;
   }
   $('rtSwitch').checked = !!S.recFilter;
 }
