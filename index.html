@@ -388,6 +388,31 @@ table.sbs td .pline .pv > details, table.sbs td .pline .pv > details > summary {
 .fact { align-items: flex-start; }
 .fact .wsub { display: block; font-weight: 400; font-size: 12px; margin-top: 2px; }
 .fact .wfree, .sbs .wfree { color: var(--fg); font-weight: 400; }
+/* waiting periods on a card: a one-line summary that opens to a tidy list */
+.fact.fact-wide { display: block; padding: 0; }
+.wsum > summary { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 0; cursor: pointer; list-style: none; }
+.wsum > summary::-webkit-details-marker { display: none; }
+.wsum .wlab { color: var(--muted); }
+.wsum .wlab::before { content: "\25B8"; display: inline-block; width: 12px; color: var(--muted); transition: transform .15s; }
+.wsum[open] .wlab::before { transform: rotate(90deg); }
+.wsum .wsumv { font-weight: 600; text-align: right; }
+.wsum .wsumv .cost { color: var(--bad); }
+.wsum .wsumv .save { color: var(--good); font-weight: 500; }
+.wbody { padding: 2px 0 8px 12px; }
+.wlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wlist .wi { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; align-items: baseline; font-size: 12.5px; line-height: 1.3; padding-left: 12px; position: relative; }
+.wlist .wi::before { content: ""; position: absolute; left: 0; top: .45em; width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.wlist .wi.cost::before { background: var(--bad); }
+.wlist .wi.hosp::before { background: var(--accent, #6a8fbf); }
+.wlist .wwho { grid-column: 1; }
+.wlist .wwho .bub { font-size: 10.5px; padding: 0 6px; }
+.wlist .wwhat { grid-column: 2; font-weight: 600; color: var(--fg); }
+.wlist .wi:not(:has(.wwho)) .wwhat { grid-column: 1 / 3; }
+.wlist .wup { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.wlist .wlen { grid-column: 3; font-weight: 600; white-space: nowrap; }
+.wlist .wi.cost .wlen { color: var(--bad); }
+.wlist .wwhen { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; }
+.wtip { margin-top: 6px; font-size: 11.5px; color: var(--muted); }
 .fact dt .info { margin-left: 4px; vertical-align: 1px; }
 .fact dd { margin: 0; font-weight: 700; text-align: right; flex: 0 1 auto; max-width: 62%; }
 .fact[data-k="xval"] dt { flex: 0 0 auto; }
@@ -6617,7 +6642,7 @@ document.addEventListener('toggle', (e) => {
   const d = e.target;
   if (!(d instanceof HTMLDetailsElement) || !d.dataset.row) return;
   // "More details" on stacked cards (phones) opens just the one tapped; side by side, every card's opens so rows stay level
-  const cs = d.dataset.row === 'card-x' ? [...document.querySelectorAll('.top3 .card')] : [];
+  const cs = d.dataset.row === 'card-x' || d.dataset.row === 'card-waits' ? [...document.querySelectorAll('.top3 .card')] : [];
   if (cs.length > 1 && cs[0].offsetTop !== cs[1].offsetTop) return;
   for (const x of document.querySelectorAll(`details[data-row="${d.dataset.row}"]`)) if (x.open !== d.open) x.open = d.open;
   if (d.closest('.top3')) { cancelAnimationFrame(alignFrame); alignFrame = requestAnimationFrame(alignCards); }
@@ -10266,19 +10291,32 @@ function factRows(r, other, vsSelf) {
     if (rankY1) {
       // ranked on Year 1: the waits are already in the total, but hospital waits (pregnancy, new cover) still need saying
       const hw = S.want !== 'E' ? hospWaits(r) : [];
-      const lines = [wl, ...hw.map(esc)].filter(Boolean).join('<br>');
-      const y2t = yr2(r) == null ? '' : `<span class="hint wsub">From Year 2: ${Math.abs(yr2(r) - r.total) < 1 ? 'no change' : `${fmt(yr2(r))} a year`}</span>`;
-      rows.push(['first', `Waiting periods${tip}`, lines ? `<span class="cost">${lines}</span>${y2t}` : `${noWaitTxt()}${y2t}`]);
+      const y2t = yr2(r) == null ? '' : `From Year 2: ${Math.abs(yr2(r) - r.total) < 1 ? 'no change' : `${fmt(yr2(r))} a year`}`;
+      rows.push(ws.length || hw.length ? ['first', 'Waiting periods', waitsBlock(r, ws, hw, tip, y2t, false), true] : ['first', `Waiting periods${tip}`, `${noWaitTxt()}${y2t ? `<span class="hint wsub">${y2t}</span>` : ''}`]);
     } else if (whatIf?.first || S.want !== 'E') {
       // hospital waits too (pregnancy, new to hospital cover, new categories): they don't change this year's total but matter
       const hw = hospWaits(r);
-      const lines = [wl, ...hw.map(esc)].filter(Boolean).join('<br>');
-      const yrs = rankTreat && r.treat ? `<span class="hint wsub">Year 1 ${fmt(r.treat.y1)} · Year 2 ${fmt(r.treat.y2)}</span>` : f != null && f > r.total + 0.5 ? `<span class="hint wsub">${fmt(Math.max(1, rd(f, r.total)))} more in Year 1</span>` : '';
-      rows.push(['first', `Waiting periods${tip}`, lines ? `<span class="cost">${lines}</span>${yrs}` : `${noWaitTxt()}${yrs}`]);
+      const yrs = rankTreat && r.treat ? `Year 1 ${fmt(r.treat.y1)} · Year 2 ${fmt(r.treat.y2)}` : f != null && f > r.total + 0.5 ? `${fmt(Math.max(1, rd(f, r.total)))} more in Year 1` : '';
+      rows.push(ws.length || hw.length ? ['first', 'Waiting periods', waitsBlock(r, ws, hw, tip, yrs, !(f != null && f > r.total + 0.5)), true] : ['first', `Waiting periods${tip}`, `${noWaitTxt()}${yrs ? `<span class="hint wsub">${yrs}</span>` : ''}`]);
     }
   }
   if (vsSelf != null) rows.push(['self', 'Compared with no cover', `<span class="${vsSelf >= 0 ? 'save' : 'cost'}">${fmt(Math.abs(vsSelf))} a year ${vsSelf >= 0 ? 'cheaper' : 'dearer'}</span>`]);
   return rows;
+}
+// The waiting periods on a card: one summary line ("3 waits · $10 more in Year 1") that opens to a tidy list, one wait
+// per line (who, what, how long, and when it's served or what to do), instead of a block of red text. Side by side,
+// opening one card's list opens them all (data-row), so the rows stay level.
+function waitsBlock(r, ws, hw, tip, note, free) {
+  const n = ws.length + hw.length;
+  const costly = ws.filter((x) => x.cost).length;
+  const sum = `${n} wait${n === 1 ? '' : 's'}${note ? ` · <span class="${free ? '' : 'cost'}">${note}</span>` : costly ? '' : ' · <span class="save">no extra cost in Year 1</span>'}`;
+  const when = (x) => (x.cost ? `to ${fromDate(x.w)}` : x.pre ? 'served before braces start' : x.nox ? `to ${fromDate(x.w)} · no extra cost here` : x.timed ? `buy from ${fromDate(x.w)}` : `book from ${fromDate(x.w)}`);
+  const li = (cls, who, what, len, sub) => `<li class="wi${cls ? ` ${cls}` : ''}">${who ? `<span class="wwho">${who}</span>` : ''}<span class="wwhat">${what}</span>${len ? `<span class="wlen">${len}</span>` : ''}${sub ? `<span class="wwhen">${sub}</span>` : ''}</li>`;
+  const items = [
+    ...ws.map((x) => li(x.cost ? 'cost' : '', x.who != null && r.split ? whoBubble(r, x.who) : '', `${esc(x.g)}${x.up ? ' <span class="wup">higher benefit</span>' : ''}`, `${x.w} mo`, esc(when(x)))),
+    ...hw.map((t) => { const m = String(t).match(/^([^:]+):\s*(\d+)[\u2011-]month wait,?\s*(.*)$/); return m ? li('hosp', '', esc(m[1]), `${m[2]} mo`, esc(m[3].replace(/^\(|\)$/g, ''))) : li('hosp', '', esc(t), '', ''); }),
+  ];
+  return `<details class="wsum" data-row="card-waits"><summary><span class="wlab">Waiting periods</span><span class="wsumv">${sum}</span></summary><div class="wbody"><ul class="wlist">${items.join('')}</ul>${tip ? `<div class="wtip">About waiting periods${tip}</div>` : ''}</div></details>`;
 }
 // preferred providers: the fund's network dentists, physios and optometrists, which charge members less
 const PREF_LABEL = () => (S.preferred ? 'Using any provider instead' : "Using the fund's preferred providers");
@@ -10515,7 +10553,7 @@ function cardFacts(r, other, vsSelf) {
     rows = [...factKeys].map((k) => have.get(k) || [k, k === 'pref' ? PREF_LABEL() : k === 'big' && bigItems().length === 1 ? bigName(bigItems()[0]) : FACT_LABEL[k], (k === 'pref' && !r.products.some((p) => p.e) ? '<span class="hint">No extras on this option</span>' : k === 'pref' && S.preferred ? 'No extra cost' : k === 'first' ? noWaitTxt() : FACT_BLANK[k]) || '–']);
   }
   if (!rows.length) return '';
-  return `<dl class="facts">${rows.map(([k, l, v]) => `<div class="fact" data-k="${k}"><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  return `<dl class="facts">${rows.map(([k, l, v, wide]) => (wide ? `<div class="fact fact-wide" data-k="${k}">${v}</div>` : `<div class="fact" data-k="${k}"><dt>${l}</dt><dd>${v}</dd></div>`)).join('')}</dl>`;
 }
 
 // Next-best list: the shape of the option, then each policy on its own short line.
