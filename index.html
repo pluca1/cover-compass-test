@@ -6140,7 +6140,7 @@ loadShared().finally(() => {
   renderHospPerson();
   syncVisibility();
   // the tier data has arrived: every person's tier now matches what's ticked (it can't be worked out before)
-  Promise.all([metaReady, statsReady]).then(() => { for (const [k, u] of Object.entries(S.hospUse || {})) if (!u.mls) tierFromCats(u, Number(k)); renderHospPerson(); refreshCurrentPickers(); }).finally(compute);
+  Promise.all([metaReady, statsReady]).then(() => { for (const [k, u] of Object.entries(S.hospUse || {})) if (!u.mls) tierFromCats(u, Number(k)); renderHospPerson(); return refreshCurrentPickers(); }).finally(compute);
   $('guideBtn').addEventListener('click', () => openGuide(0));
   // first visit (nothing saved, not a shared link): start with the questions
 });
