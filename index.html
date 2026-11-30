@@ -8052,16 +8052,21 @@ function costBlock(r, compact) {
   </div>`;
 }
 
-// The tier shown for a person: the highest tier whose categories (the ones that can apply to them) are all ticked.
-// Tiers with the same categories (Silver and Silver Plus, Basic and Basic Plus) keep the one picked, else the lower.
+// Categories only Silver Plus and Gold policies include (no lower tier offers them), so ticking one lifts the tier to
+// at least Silver Plus (from the government data: pregnancy, for example, appears only on Silver Plus and Gold policies)
+const FROM_SILVER_PLUS = ['PregnancyBirth', 'AssistedReproductive', 'Cataracts', 'Dialysis', 'HospitalPsychiatric', 'JointReplacements', 'WeightLossSurgery'];
+// The tier shown for a person: the highest tier whose categories (the ones that can apply to them) are all ticked, and
+// at least Silver Plus when something only Silver Plus and Gold policies include is ticked. Tiers with the same
+// categories (Silver and Silver Plus, Basic and Basic Plus) keep the one picked, else the lower.
 function tierFromCats(u, i) {
   if (!u) return;
   const mins = meta?.tierMinimums || {}, have = new Set(u.cats || []);
   const need = (t) => (mins[t] || []).filter((c) => catFor(c, i));
   const met = TIER_ORDER.filter((t) => need(t).every((c) => have.has(c)));
-  const top = met[met.length - 1] || 'Basic';
+  let top = met[met.length - 1] || 'Basic';
   const key = (t) => need(t).slice().sort().join(',');
-  const same = met.filter((t) => key(t) === key(top));
+  let same = met.filter((t) => key(t) === key(top));
+  if (tierRank(top) < tierRank('SilverPlus') && [...have].some((c) => FROM_SILVER_PLUS.includes(c) && catFor(c, i))) { top = 'SilverPlus'; same = ['SilverPlus']; }
   u.minTier = same.includes(u.minTier || 'Basic') ? (u.minTier || 'Basic') : same[0];
 }
 
