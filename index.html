@@ -330,6 +330,7 @@ ul.waits { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-di
 ul.waits li { display: flex; justify-content: space-between; gap: 8px; }
 ul.waits li b { white-space: nowrap; color: var(--warn); }
 ul.waits li.none { color: var(--muted); }
+.xsopts { display: flex; flex-direction: column; gap: 8px; }
 .for-all { display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed var(--line); padding-top: 10px; }
 .keep-box { display: flex; flex-direction: column; gap: 6px; }
 .drops { font-size: 12.5px; background: var(--gold-soft); border-radius: 8px; padding: 7px 10px; }
@@ -1666,8 +1667,13 @@ table.rest .domtag { display: block; margin-top: 3px; font-size: 11.5px; font-we
           <div class="xpresets hpresets"><span class="lbl">Quick fill</span><div class="presets" id="hpresets"></div>
             <p class="preset-note" id="hpresetNote" hidden></p></div>
           <div class="cats" id="cats"></div></div>
-        <div class="for-all" id="popt-sec">
-          <span class="lbl" id="popt-lbl">Excess and options</span>
+      </div>
+
+      <div class="sec" id="xs-sec">
+        <h2>Excess</h2>
+        <div class="people-bar" id="xpeople-bar"><div class="people" id="xpeople" role="group" aria-label="Whose excess"></div></div>
+        <div class="xsopts" id="popt-sec">
+          <span class="hint" id="popt-hint">One shared policy has to suit you both: the lower excess, and restricted cover only if you both accept it.</span>
           <div class="row">
           <div class="field"><label for="maxExcess">Excess up to <button type="button" class="qi" data-g="excess" aria-label="What is an excess?">?</button></label>
             <select id="maxExcess"><option value="0">No excess</option><option value="250">$250</option><option value="500">$500</option><option value="750">$750</option><option value="1500">$1,500</option><option value="99999">Any</option></select></div>
@@ -1675,21 +1681,21 @@ table.rest .domtag { display: block; margin-top: 3px; font-size: 11.5px; font-we
           <label class="toggle"><input type="checkbox" id="noDayExcess"><span class="hint"><b>No excess on same-day surgery</b> (in and out the same day, e.g. scopes, cataracts, minor procedures)</span></label>
           <label class="toggle" id="noKidsExcess-wrap"><input type="checkbox" id="noKidsExcess"><span class="hint"><b>No excess when a child goes to hospital</b></span></label>
           <label class="toggle"><input type="checkbox" id="allowRestricted"><span class="hint">Accept "restricted" cover for psychiatric care, rehabilitation and palliative care (shared-ward benefits only) <button type="button" class="qi" data-g="restricted" aria-label="What is restricted cover?">?</button></span></label>
-          <span class="hint" id="popt-hint">One shared policy has to suit you both: the lower excess, and restricted cover only if you both accept it.</span>
         </div>
-        <div class="for-all rectarget" id="rectarget-sec">
-          <span class="lbl">Fund track record</span>
-          <span class="hint">The share of members' hospital bills a fund covers, and of doctors' services it pays with no gap, in your state. Each starts 4% below the median of all funds (the median is marked); move it in 2% steps, or to <b>Any</b> to ignore that figure. The coloured dots compare each fund with these levels, and you can choose to compare only funds that meet them.</span>
-          <div class="rt-row"><label for="rtHosp">Hospital bills covered</label>
-            <input type="range" id="rtHosp" min="80" max="96" step="2" aria-describedby="rtHosp-out">
-            <div class="rt-ticks" id="rtHosp-ticks" aria-hidden="true"></div>
-            <span class="hint rt-out" id="rtHosp-out"></span></div>
-          <div class="rt-row"><label for="rtNogap">No-gap doctors</label>
-            <input type="range" id="rtNogap" min="80" max="96" step="2" aria-describedby="rtNogap-out">
-            <div class="rt-ticks" id="rtNogap-ticks" aria-hidden="true"></div>
-            <span class="hint rt-out" id="rtNogap-out"></span></div>
-          <label class="toggle"><input type="checkbox" id="rtSwitch"><span class="hint"><b>Only compare funds that meet these levels</b> (both figures at or above the levels set; your existing cover is always shown)</span></label>
-        </div>
+      </div>
+
+      <div class="sec rectarget" id="rectarget-sec">
+        <h2>Fund track record</h2>
+        <span class="hint">The share of members' hospital bills a fund covers, and of doctors' services it pays with no gap, in your state. Each starts 4% below the median of all funds (the median is marked); move it in 2% steps, or to <b>Any</b> to ignore that figure. The coloured dots compare each fund with these levels, and you can choose to compare only funds that meet them.</span>
+        <div class="rt-row"><label for="rtHosp">Hospital bills covered</label>
+          <input type="range" id="rtHosp" min="80" max="96" step="2" aria-describedby="rtHosp-out">
+          <div class="rt-ticks" id="rtHosp-ticks" aria-hidden="true"></div>
+          <span class="hint rt-out" id="rtHosp-out"></span></div>
+        <div class="rt-row"><label for="rtNogap">No-gap doctors</label>
+          <input type="range" id="rtNogap" min="80" max="96" step="2" aria-describedby="rtNogap-out">
+          <div class="rt-ticks" id="rtNogap-ticks" aria-hidden="true"></div>
+          <span class="hint rt-out" id="rtNogap-out"></span></div>
+        <label class="toggle"><input type="checkbox" id="rtSwitch"><span class="hint"><b>Only compare funds that meet these levels</b> (both figures at or above the levels set; your existing cover is always shown)</span></label>
       </div>
 
       <div class="sec" id="amb-sec">
@@ -3473,7 +3479,8 @@ function initForm() {
   const hp = () => (S.hospUse[S.hperson] = S.hospUse[S.hperson] || { cats: [], stays: 0, nights: 0 });
   $('hstays').addEventListener('input', (e) => { const v = Number(e.target.value); if (e.target.value === '' || Number.isNaN(v)) return; hp().stays = Math.max(0, v); if (!hp().stays) { hp().nights = 0; $('hnights').value = 0; } nightsOff(); syncHosp(); changed(); });
   $('hnights').addEventListener('input', (e) => { const v = Number(e.target.value); if (e.target.value === '' || Number.isNaN(v)) return; hp().nights = Math.max(0, v); changed(); });
-  $('hpeople').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.hperson = Number(b.dataset.i); renderHospPerson(); });
+  $('hpeople').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.hperson = Number(b.dataset.i); if (S.hperson < adultsCount()) S.xperson = S.hperson; renderHospPerson(); });
+  $('xpeople').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.xperson = Number(b.dataset.i); renderPopt(); });
   if (!S.amb) S.amb = { trips: 0, cost: '' };
   bindNumber('ambTrips', () => S.amb.trips, (v) => (S.amb.trips = Math.max(0, v)));
   $('ambNeed').checked = !!S.amb.need;
@@ -3646,6 +3653,7 @@ function syncVisibility() {
   $('income-lbl').textContent = S.cover === 'S' ? 'Your income for Medicare levy surcharge purposes' : 'Combined family income for Medicare levy surcharge purposes';
   for (const b of $('want').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === S.want));
   $('hosp-sec').hidden = S.want === 'E';
+  $('xs-sec').hidden = S.want === 'E';
   $('mix-wrap').hidden = S.want !== 'HE';
   $('split-wrap').hidden = !((S.cover === 'C' || S.cover === 'F') && S.want !== 'E');
   $('split-hint').hidden = !S.split;
@@ -4395,7 +4403,7 @@ async function compute() {
   // what ambulance cover costs on its own (state membership in VIC/SA, else the cheapest ambulance-only policy):
   // set before the queries, which cost going without on it
   ambOnlyBest = ambulanceAddOn(data, query(false).household, S.stateCode);
-  // "Only compare funds that meet these levels" (Hospital: Fund track record): hospital and package policies from a fund
+  // "Only compare funds that meet these levels" (Fund track record): hospital and package policies from a fund
   // below either level, or without published figures, are left out; extras and ambulance-only policies stay
   recFilterCount = null;
   const recOn = recFilterOn();
@@ -4713,9 +4721,9 @@ function emptyWhyHtml() {
   const lead = recFilterOn() ? 'that meet your track record levels' : 'you picked';
   return emptyWhy.map((e) => {
     const what = { noDayExcess: 'no excess on same-day surgery', noKidsExcess: 'no excess when a child goes to hospital', maxExcess: e.lim ? `an excess of ${fmt(e.lim)} or less` : 'no excess' }[e.key];
-    // the excess cap can come from keeping at least the cover held now (no higher excess than now), not the limit set under Hospital
+    // the excess cap can come from keeping at least the cover held now (no higher excess than now), not the limit set under Excess
     const fromKeep = e.key === 'maxExcess' && keepFloor() && e.who.every((i) => { const l = popt(i, 'maxExcess'); return l == null || l > e.lim; });
-    const fix = fromKeep ? `${e.lim ? "That's the excess on your current cover" : 'Your current cover has no excess'}, and you asked for cover at least as good as now. <b>Show options with less cover than you have now</b> brings them back.` : e.key === 'maxExcess' ? `Allow a higher excess under <b>Hospital</b> to see them.` : `Untick it under <b>Hospital</b> to see them.`;
+    const fix = fromKeep ? `${e.lim ? "That's the excess on your current cover" : 'Your current cover has no excess'}, and you asked for cover at least as good as now. <b>Show options with less cover than you have now</b> brings them back.` : e.key === 'maxExcess' ? `Allow a higher excess under <b>Excess</b> to see them.` : `Untick it under <b>Excess</b> to see them.`;
     return `<p>Funds ${lead} (${esc(fundTxt(e.funds))}) have no policy with ${what}${e.key === 'noKidsExcess' ? '' : ` for ${whoTxt(e.who)}`}. ${fix}</p>`;
   }).join('');
 }
@@ -5098,14 +5106,14 @@ function render(list, anyMap, netMap, data, current) {
     topNow = [];
     const rc = recFilterCount, none0 = recFilterOn() && rc && !rc.n;
     const head = recFilterOn()
-      ? (none0 ? `No fund meets both your track record levels (funds that ${recLevelsTxt(false)}), so there's nothing to compare. Lower a slider under <b>Hospital: Fund track record</b>.` : `No policy from a fund that meets your track record levels (funds that ${recLevelsTxt(false)}) fits everything you asked for.`)
+      ? (none0 ? `No fund meets both your track record levels (funds that ${recLevelsTxt(false)}), so there's nothing to compare. Lower a slider under <b>Fund track record</b>.` : `No policy from a fund that meets your track record levels (funds that ${recLevelsTxt(false)}) fits everything you asked for.`)
       : 'No policy fits everything you asked for.';
     const curT = current ? current.r.total : null;
     const vsNow = (t) => (curT == null ? '' : curT - t >= 1 ? `, ${fmt(rd(curT, t))} a year less than you pay now` : t - curT >= 1 ? `, ${fmt(rd(t, curT))} a year more than you pay now` : ', about what you pay now');
     const nowLn = current && current.r.products.length ? `<p>Your existing cover: <b>${fmt(monthPrem(current.r))}</b> a month in premiums after rebate, and <b>${fmt(curT)}</b> a year in total with your services.</p>` : '';
     const fx = emptyFixes?.length
       ? `<p><b>Each of these on its own brings options back:</b></p><ul class="emptyfix">${emptyFixes.map((f) => `<li><button type="button" class="linkbtn" data-emptyfix="${f.key}">${esc(f.label)}</button>: from <b>${fmt(f.r.total)}</b> a year${vsNow(f.r.total)}</li>`).join('')}</ul>`
-      : recFilterOn() ? '<p>Lower a slider under <b>Hospital: Fund track record</b>, or <button type="button" class="linkbtn" data-recfilteroff>show every fund</button>.</p>' : '<p>Try a lower hospital tier, a higher excess, or fewer must-cover categories.</p>';
+      : recFilterOn() ? '<p>Lower a slider under <b>Fund track record</b>, or <button type="button" class="linkbtn" data-recfilteroff>show every fund</button>.</p>' : '<p>Try a lower hospital tier, a higher excess, or fewer must-cover categories.</p>';
     parts.push(`<div class="panel loading emptyres"><p>${head}</p>${none0 ? '' : emptyWhyHtml()}${nowLn}${fx}</div>`);
     $('results').innerHTML = parts.join('');
   alignCards();
@@ -5700,7 +5708,7 @@ function recFunds(r) {
   return [...new Set((pick.length ? pick : ps).map((p) => p.f))];
 }
 function recFilterInfo() {
-  return `<span class="info" tabindex="0" role="button" aria-label="About the fund track record levels">i<span class="tip" role="tooltip">Leaves out options whose hospital fund covers less of its members' hospital bills, or pays no gap on fewer doctors' services, than the levels set under Hospital: Fund track record (by default 4 points below the median of funds in ${esc(S.stateCode)}). Funds without published figures are left out too. Your existing cover is always shown. Every cost and saving is what you'd really pay.</span></span>`;
+  return `<span class="info" tabindex="0" role="button" aria-label="About the fund track record levels">i<span class="tip" role="tooltip">Leaves out options whose hospital fund covers less of its members' hospital bills, or pays no gap on fewer doctors' services, than the levels set under Fund track record (by default 4 points below the median of funds in ${esc(S.stateCode)}). Funds without published figures are left out too. Your existing cover is always shown. Every cost and saving is what you'd really pay.</span></span>`;
 }
 function recInfo() {
   const asOf = fundStats?.asOf ? new Date(fundStats.asOf).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }) : '';
@@ -5995,6 +6003,9 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
     const d = coverDrops(r).filter((c) => HOSPITAL_CATS[c]);
     if (d.length) crit.push(`<span class="pnote cost">⚠ Less hospital cover than you have now: ${esc(listCats(d.map((c) => HOSPITAL_CATS[c]), 2))}</span>`);
   }
+  // what the saving costs: a higher excess than now, and a Year 1 that costs more than now (waiting periods)
+  if (curNow && !noCoverNow && !isCurrentCover(r) && S.want !== 'E' && !noHospNow() && currentHospitals().length && excessRise(r, curNow)) crit.push(`<span class="pnote cost">⚠ Higher excess than you have now: ${esc(excessRiseText(r, curNow, true))}</span>`);
+  if (curNow && !isCurrentCover(r) && !rankY1 && rd(curNow.total, r.total) > 0) { const f1 = yr1(r); if (f1 != null && rd(curNow.total, f1) <= -1) crit.push(`<span class="pnote cost">⚠ Year 1 costs ${fmt(rd(f1, curNow.total))} more than now (waiting periods)</span>`); }
   // no badge reason: "Why it stands out" takes its place (two ticks at most); with one, the ticks go under More details
   const why = cb.hasWhy ? cb.why : `<div class="cardwhy">${(() => { const w = whyLine(r, topNow, 2); return w ? `<div class="whyline">${w}</div>` : ''; })()}</div>`;
   const wlMore = cb.hasWhy ? whyLine(r, topNow) : '';
@@ -8162,14 +8173,9 @@ function saveBadge(r) {
       : `<div class="savebadge bad"><b>${fmt(-d)}</b> more in Year 1 <span>than ${vs}${y2 != null && y2 < r.total - 0.5 ? ' (waiting periods)' : ''}</span>${y2line}</div>`;
   }
   const y1 = yr1Vs(r);
+  // the saving on its own: what it costs in cover (a higher excess, fewer categories) and Year 1 go in the card's warnings
   return d > 0
-    ? `<div class="savebadge good">Save <b>${fmt(d)}</b>/yr <span>vs ${noCoverNow ? 'having no cover' : 'your existing cover'} · ${(() => {
-      // what the saving costs in cover: a large loss of hospital categories, a higher excess, or both
-      const lost = !noCoverNow && !noHospNow() && currentHospitals().length ? coverDrops(r).length : 0;
-      const xr = !noCoverNow && !noHospNow() && currentHospitals().length && excessRise(r, curNow);
-      const bits = [lost >= 5 && `${lost} fewer hospital categories`, xr && `a higher excess (${excessRiseText(r, curNow, true)})`].filter(Boolean);
-      return bits.length ? `with ${bits.join(' and ')}` : S.want === 'H' || !query(S.preferred).usage.some((u) => u.count > 0) ? 'on premiums and any excess' : 'based on YOUR usage';
-    })()}</span>${y1 ? `<span class="yr1">${y1}</span>` : ''}</div>`
+    ? `<div class="savebadge good">Save <b>${fmt(d)}</b>/yr</div>`
     : noHospNow()
       ? `<div class="savebadge adds"><b>+${fmt(-d)}</b>/yr <span>adds hospital cover (you have none now)</span></div>`
       : curMissNow.length && !coverDrops(r).length
@@ -10625,14 +10631,16 @@ function nightsOff() {
   f.inert = off;
   f.classList.toggle('curoff', off);
 }
-const poptPerson = () => (S.hperson < adultsCount() ? S.hperson : 0);
+// the Excess section has its own picker (adults only); picking an adult under Hospital moves it too
+const poptPerson = () => (S.xperson > 0 && S.xperson < adultsCount() ? S.xperson : 0);
 function renderPopt() {
   const i = poptPerson();
   $('maxExcess').value = String(popt(i, 'maxExcess'));
   for (const k of ['noDayExcess', 'noKidsExcess', 'allowRestricted']) $(k).checked = !!popt(i, k);
-  const ps = people();
-  $('popt-lbl').textContent = adultsCount() < 2 ? 'Excess and options' : `${i === 0 ? 'Your' : `${ps[i]?.label || 'Partner'}'s`} excess and options`;
-  $('popt-sec').hidden = S.hperson >= adultsCount();
+  const ps = people(), n = adultsCount();
+  $('xpeople-bar').hidden = n < 2;
+  $('xpeople').innerHTML = n < 2 ? '' : ps.slice(0, n).map((p, k) => `<button type="button" data-i="${k}" aria-pressed="${k === i}">${esc(p.label)}</button>`).join('');
+  $('xs-sec').hidden = S.want === 'E';
 }
 
 // ---------------------------------------------------------------- simpler option
