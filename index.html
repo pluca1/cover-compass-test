@@ -741,6 +741,8 @@ footer a { color: var(--accent); }
 .pnote { font-size: 12.5px; color: var(--good); }
 .pnote.muted { color: var(--muted); }
 .pnote.cost { color: var(--bad); }
+.pnote.bul { display: block; position: relative; padding-left: 12px; }
+.pnote.bul::before { content: '•'; position: absolute; left: 1px; }
 .prow[data-k="waive"] { flex-direction: column; gap: 2px; }
 /* fund track record (privatehealth.gov.au): a small heading, then a line per fund; above / below the industry result */
 .pnote.rec { display: flex; flex-direction: column; gap: 1px; font-size: 12.5px; color: var(--muted); }
@@ -6021,7 +6023,7 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
     ${cardFacts(r, other, vsSelf)}</div>
     <table class="bd">${rows}</table>
     <div class="cardmid">
-    <div class="cardinfo"><div class="pills">${Object.entries(lab).map(([k, v]) => `<div class="prow" data-k="${k}">${v.join('')}</div>`).join('')}</div><div class="cardwarn"></div></div>
+    <div class="cardinfo"><div class="pills">${Object.entries(lab).map(([k, v]) => `<div class="prow" data-k="${k}">${v.map(bulletNote).join('')}</div>`).join('')}</div><div class="cardwarn"></div></div>
     ${dropsNote(r)}
     </div>
     ${waitDetails(r)}
@@ -6030,6 +6032,9 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
     ${pickBox(r)}
   </article>`;
 }
+
+// a plain note under More details (no tick, cross or warning of its own) gets a bullet
+const bulletNote = (h) => (/^<span class="pnote(?: muted)?">(?![✓✗⚠])/.test(h) ? h.replace('<span class="pnote', '<span class="pnote bul') : h);
 
 function catName(c) {
   return { DentalGeneral: 'general dental', DentalMajor: 'major dental', Endodontic: 'root canal', Orthodontic: 'orthodontics', Optical: 'optical', HearingAids: 'hearing aids' }[c] || c.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
@@ -9755,7 +9760,6 @@ function altWhy(r) {
   const base = addsOverK(r, one).filter((a) => !cheaper.some((x) => addsOverK(x, one).some((b) => b.k === a.k) && !kOver(r, x).some((b) => b.k === a.k)));
   const adds = base.map((a) => a.t);
   const overCheaper = cheaper.map((x) => ({ x, ax: kOver(r, x).filter((a) => !base.some((b) => b.k === a.k)) })).filter((y) => y.ax.length);
-  const uniq = (ps) => [...new Set(ps.map((p) => policyLabel(p)))].join(' & ');
   const diffs = [];
   // the same words as the card head: separate policies for each of you, or shared cover (one policy per fund)
   if (!!r.split !== !!one.split) diffs.push(r.split ? 'separate policies for each of you instead of shared cover' : r.mixed ? `shared ${cvWord(r)} cover (one policy with each fund) instead of separate policies for each of you` : `one ${cvWord(r)} policy instead of separate policies for each of you`);
@@ -9766,8 +9770,8 @@ function altWhy(r) {
     const a = mine.filter((p) => p.k === kind), b = theirs.filter((p) => p.k === kind);
     if (!a.length) continue;
     const what = kind === 'H' ? 'hospital' : kind === 'E' ? 'extras' : 'combined policy';
-    const tier = kind !== 'E' && b[0]?.h && a[0].h && a[0].h.tier !== b[0].h.tier ? ` (${TIER_LABEL[a[0].h.tier] || a[0].h.tier} instead of ${TIER_LABEL[b[0].h.tier] || b[0].h.tier})` : '';
-    diffs.push(`${what}: ${esc(uniq(a))}${tier}`);
+    // the policy names are in the box above: only a change of hospital tier is worth saying here
+    if (kind !== 'E' && b[0]?.h && a[0].h && a[0].h.tier !== b[0].h.tier) diffs.push(`${TIER_LABEL[a[0].h.tier] || a[0].h.tier} ${what} instead of ${TIER_LABEL[b[0].h.tier] || b[0].h.tier}`);
   }
   if (one.noExtras && !r.noExtras && !diffs.some((d) => d.startsWith('extras'))) diffs.push('adds an extras policy');
   if (!one.noExtras && r.noExtras) diffs.push('no extras policy');
@@ -9796,9 +9800,7 @@ function nearNote() {
   const items = runs.flatMap(([a, b]) => (a === b ? [`#${a}`] : b === a + 1 ? [`#${a}`, `#${b}`] : [`#${a}–#${b}`]));
   // a short list names them; a long one just counts them (they're all in the list below)
   const long = items.length > 4 || ns.length > 6;
-  // a card shown inside the range adds something: say the count leaves the cards shown out
-  const shownIn = long && (topNow || []).some((r) => { const k = lastList.indexOf(r) + 1; return k > ns[0] && k < ns[ns.length - 1]; });
-  const txt = long ? `${ns.length} other options between #${ns[0]} and #${ns[ns.length - 1]}${shownIn ? ' (not the cards shown)' : ''}` : items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0];
+  const txt = long ? `${ns.length} other options` : items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0];
   const gap = Math.max(...nearSkipped.map((r) => r.total - lastList[0].total));
   const many = ns.length > 1;
   const allCopies = nearSkipped.every((r) => nearCopy(r, lastList[0]));
@@ -10037,7 +10039,7 @@ function cardBadges(r) {
   // the headline: the monthly premium after rebate for everything on the option (and any ambulance add-on), beside
   // what's paid now; the year's total (what the ranking and the saving are on) sits under it, smaller
   const ix = list.indexOf(r), n = list.length.toLocaleString('en-AU');
-  const rank = ix <= 0 ? (list.length === 1 ? 'Option #1 · the only option that fits' : `Option #1 · lowest total cost of ${n}`) : (() => { const d = rd(r.total, list[0].total); return `Option #${ix + 1} of ${n} · ${d >= 1 ? `${fmt(d)} ${rankY1 ? 'more in Year 1' : 'a year more'} in total than Option #1` : d <= -1 ? `${fmt(-d)} less in total than Option #1` : 'the same total cost as Option #1'}`; })();
+  const rank = ix <= 0 ? (list.length === 1 ? 'The only option that fits' : `Lowest total cost of ${n} options`) : (() => { const d = rd(r.total, list[0].total); return `${d >= 1 ? `${fmt(d)} ${rankY1 ? 'more in Year 1' : 'a year more'} in total than Option #1` : d <= -1 ? `${fmt(-d)} less in total than Option #1` : 'The same total cost as Option #1'}`; })();
   const tot = `<div class="cardtot"><span class="rankline">${rank}</span>${!curNow && yr1(r) ? `<span class="yr1">Year 1: ${fmt(yr1(r))} (waiting periods)</span>` : ''}${!curNow && yr2(r) != null && Math.abs(yr2(r) - r.total) >= 1 ? `<span class="yr2">From Year 2: ${fmt(yr2(r))} a year</span>` : ''}</div>`;
   // with existing cover, the saving leads and the total sits under it, smaller
   const sb = saveBadge(r);
