@@ -1180,6 +1180,9 @@ details.hosp-list li > span:first-child { min-width: 0; overflow-wrap: break-wor
 .cardtop.savefirst .savebadge b { font-size: 22px; line-height: 1.1; }
 .savebadge b.rng, .cardtop.savefirst .savebadge b.rng { font-size: 18px; white-space: nowrap; }
 .cardtop.savefirst .savebadge span b { font-size: 15px; }
+.savebadge span.annual, .cardtop.savefirst .savebadge span.annual { margin-top: 4px; font-size: 12.5px; }
+.cardtop.savefirst .savebadge span.annual b, .savebadge span.annual b { font-size: 13.5px; font-family: inherit; }
+.cardtot .annual.solo { font-size: 13px; color: var(--ink, inherit); }
 .mhead { display: flex; flex-direction: column; gap: 1px; }
 .mhead > .nowlbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
 .mrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
@@ -8344,7 +8347,7 @@ function saveBadge(r) {
   // the saving on its own: what it costs in cover (a higher excess, fewer categories) and Year 1 go in the card's warnings
   const mr = maybeSaveRange(r);
   return d > 0
-    ? `<div class="savebadge good">Save <b${mr ? ' class="rng"' : ''}>${mr ? mr.txt : fmt(d)}</b>/yr${mr ? `<span>${mr.sub}</span>` : ''}</div>`
+    ? `<div class="savebadge good">Save <b${mr ? ' class="rng"' : ''}>${mr ? mr.txt : fmt(d)}</b>/yr</div>`
     : noHospNow()
       ? `<div class="savebadge adds"><b>+${fmt(-d)}</b>/yr <span>adds hospital cover (you have none now)</span></div>`
       : curMissNow.length && !coverDrops(r).length
@@ -10281,9 +10284,12 @@ function cardBadges(r) {
   const ix = list.indexOf(r), n = list.length.toLocaleString('en-AU');
   const rank = ix <= 0 ? (list.length === 1 ? 'The only option that fits' : `Lowest total cost of ${n} options`) : (() => { const d = rd(r.total, list[0].total); return `${d >= 1 ? `${fmt(d)} ${rankY1 ? 'more in Year 1' : 'a year more'} in total than Option #1` : d <= -1 ? `${fmt(-d)} less in total than Option #1` : 'The same total cost as Option #1'}`; })();
   const mrl = maybeRankLine(r);
-  const tot = `<div class="cardtot"><span class="rankline">${rank}</span>${mrl ? `<span class="mbline">${mrl}</span>` : ''}${!curNow && yr1(r) ? `<span class="yr1">Year 1: ${fmt(yr1(r))} (waiting periods)</span>` : ''}${!curNow && yr2(r) != null && Math.abs(yr2(r) - r.total) >= 1 ? `<span class="yr2">From Year 2: ${fmt(yr2(r))} a year</span>` : ''}</div>`;
+  const totLine = (cls = '') => `<span class="annual${cls}">${rankY1 ? 'Total Year 1 cost' : 'Total annual cost'} <b>${fmt(r.total)}</b> (inc services)</span>`;
+  const sb0 = saveBadge(r);
+  const tot = `<div class="cardtot">${sb0 ? '' : totLine(' solo')}<span class="rankline">${rank}</span>${mrl ? `<span class="mbline">${mrl}</span>` : ''}${!curNow && yr1(r) ? `<span class="yr1">Year 1: ${fmt(yr1(r))} (waiting periods)</span>` : ''}${!curNow && yr2(r) != null && Math.abs(yr2(r) - r.total) >= 1 ? `<span class="yr2">From Year 2: ${fmt(yr2(r))} a year</span>` : ''}</div>`;
   // with existing cover, the saving leads and the total sits under it, smaller
-  const sb = saveBadge(r);
+  // the year's total cost (premiums plus your share of services) closes the saving box, or sits on its own without one
+  const sb = sb0 ? sb0.replace(/<\/div>\s*$/, `${totLine()}</div>`) : '';
   const top = (x) => `<div class="cardtop${sb ? ' savefirst' : ''}"><div class="badges">${x.join('')}</div>${monthHead(r)}${sb}${tot}</div>`;
   // the household's own current policies: say so, so 'staying put' isn't mistaken for a different policy to switch to
   const curTag = isCurrentCover(r) ? '<p class="altwhy cur"><b>This is your current cover.</b> Staying put: no new waiting periods and nothing to switch.</p>' : '';
