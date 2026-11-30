@@ -5602,7 +5602,8 @@ let recFilterCount = null; // { n, m, noFigures } funds with hospital cover kept
 function recFundPasses(code) {
   const x = fundRecord(code);
   if (!x) return false;
-  return ['hosp', 'nogap'].every((k) => recAny(k) || (x.s[k] != null && x.s[k] >= recLevel(k) - 1e-9));
+  // compared as whole percentages, as the sliders show them: 86.7% counts as 87% (not left out for a fraction of a point)
+  return ['hosp', 'nogap'].every((k) => recAny(k) || (x.s[k] != null && Math.round(x.s[k]) >= recLevel(k)));
 }
 // "at least 89% of members' hospital bills covered and no gap on at least 88% of doctors' services" (Any: left out)
 function recLevelsTxt(html = true) {
