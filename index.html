@@ -11105,7 +11105,14 @@ const forSome = (ids) => (adultAges().length > 1 && ids.length && ids.length < a
 const accCover = (p) => !!p?.h && /accident/i.test(p.n || '');
 // the level to show for a hospital policy: one that fully covers no category is Basic in practice, whatever it's sold as
 const tierLab = (p) => (!p?.h ? '' : coversAnyFully(p) ? (TIER_LABEL[p.h.tier] || p.h.tier) : `Basic${accCover(p) ? ' (accidents)' : ''}`);
-function extrasLoss(r, cur = curNow) {
+// the kinds of extras (service groups) these people have entered services in
+function usedGroupsOf(ids) {
+  const out = new Set();
+  for (const i of ids) for (const [id, n] of Object.entries(S.usage?.[i] || {})) if (n > 0) { const c = CATALOGUE.find((x) => x.id === id); if (c) out.add(c.group); }
+  return out;
+}
+// usedOnly: kinds of extras lost only count when someone uses them (an upgrade can drop a kind nobody claims on)
+function extrasLoss(r, cur = curNow, usedOnly = false) {
   if (!cur || !cur.products.length || r === cur) return [];
   const out = [];
   if (S.want !== 'H') {
@@ -11113,8 +11120,8 @@ function extrasLoss(r, cur = curNow) {
     const lost = [...now].filter((i) => !then.has(i));
     if (lost.length) out.push(lost.length > 1 ? 'no extras for either of you' : now.size === 1 ? 'no extras cover (you have extras now)' : `no extras for ${lost[0] === 1 ? 'your partner' : 'you'} (${lost[0] === 1 ? 'they have' : 'you have'} extras now)`);
     // kinds of extras lost, per person (separate policies can lose different kinds for each of you)
-    if (cur === curNow) for (const g of extrasKindLossBy(r)) out.push(`extras without ${listCats(g.kinds.map(kindWord), 3)}${forSome(g.ids)}`);
-    else if (!lost.length) { const xl = coverDelta(r, cur).xLost; if (xl.length) out.push(`extras without ${listCats(xl.map(kindWord), 3)}`); }
+    if (cur === curNow) for (const g of extrasKindLossBy(r)) { const kinds = usedOnly ? g.kinds.filter((k) => usedGroupsOf(g.ids).has(k)) : g.kinds; if (kinds.length) out.push(`extras without ${listCats(kinds.map(kindWord), 3)}${forSome(g.ids)}`); }
+    else if (!lost.length) { const used = usedGroups(); const xl = coverDelta(r, cur).xLost.filter((g) => !usedOnly || used.has(g)); if (xl.length) out.push(`extras without ${listCats(xl.map(kindWord), 3)}`); }
   }
   // a big-ticket service they use (braces, a crown, hearing aids) that this option pays clearly less for than now
   if (S.want !== 'H') for (const id of bigItems()) {
@@ -11190,7 +11197,8 @@ function excessRise(r, x) {
 // an upgrade: more cover, nothing lost, and no higher excess than now for anyone
 // a big-ticket service (braces, a crown, hearing aids) that this option pays less for than the current policy
 const paysLessBig = (r) => bigItems().some((id) => { const ls = (r.extras?.lines || []).filter((l) => l.id === id); const was = ls.reduce((t, l) => t + (l.old ?? 0), 0); return was > 0 && ls.reduce((t, l) => t + (l.benefit || 0), 0) < was - 0.5; });
-const isUpgradeOn = (r, cur) => { const d = coverDelta(r, cur); return d.lost === 0 && d.xLost.length === 0 && !extrasLoss(r, cur).length && (d.gain > 0 || d.xGain.length > 0) && noHigherExcess(r, cur) && !paysLessBig(r); };
+// kinds of extras held now but not used (no services entered) can go: an upgrade keeps only what's claimed on
+const isUpgradeOn = (r, cur) => { const d = coverDelta(r, cur), used = usedGroups(); return d.lost === 0 && !d.xLost.some((g) => used.has(g)) && !extrasLoss(r, cur, true).length && (d.gain > 0 || d.xGain.length > 0) && noHigherExcess(r, cur) && !paysLessBig(r); };
 // The Upgrade card: more cover than you have now (nobody loses any), clearly more than the Cheapest and Recommended
 // cards too, and still cheaper than your existing cover.
 function pickUpgrade(list, cur, refs) {
@@ -11258,6 +11266,7 @@ function pickUpgrade(list, cur, refs) {
     else { const lb = (list[0].extras?.totalBenefit || 0) - (r.extras?.totalBenefit || 0); if (lb >= 40) why.push(`But pays ${fmt(lb)} less back on your services than Option #1`); }
   }
   if (cur.products.some((p) => r.products.some((q) => q.id === p.id && p.h))) why.push('Keeps your current hospital policy');
+  { const used = usedGroups(), gone = coverDelta(r, cur).xLost.filter((g) => !used.has(g)); if (gone.length && S.want !== 'H') why.push(`But no ${listCats(gone.map(kindWord), 3)} cover (you have it now, but haven't entered any use of it)`); }
   { const rw = recWorse(r, list[0]); if (rw) why.push(`But ${rw}`); }
   // nothing it buys over Option #1 (only what it gives up): not an upgrade
   if (!why.some((t) => !/^But /.test(t))) return null;
