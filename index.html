@@ -1659,7 +1659,6 @@ table.rest .domtag { display: block; margin-top: 3px; font-size: 11.5px; font-we
         <div class="field" id="htier-field"><label for="htier"><span id="htier-lbl">Hospital tier at least</span> <button type="button" class="qi" data-g="tier" aria-label="What are hospital tiers?">?</button></label>
           <select id="htier"><option value="Basic">Basic</option><option value="BasicPlus">Basic Plus</option><option value="Bronze">Bronze</option><option value="BronzePlus">Bronze Plus</option><option value="Silver">Silver</option><option value="SilverPlus">Silver Plus</option><option value="Gold">Gold</option></select>
           <span class="hint" id="htier-hint">A shared policy has to meet the highest tier anyone needs.</span>
-          <span class="warnline" id="htier-up" hidden></span>
           <span class="warnline" id="keepNote" hidden></span></div>
         <div class="row">
           <div class="field"><label for="hstays" id="hstays-lbl">Hospital stays expected</label><input type="number" id="hstays" min="0" max="5"><span class="hint">Adds the excess and co-payments (not doctors' gap fees)</span></div>
@@ -3477,6 +3476,7 @@ function initForm() {
     for (const i of [0, 1]) (S.hospUse[i] = S.hospUse[i] || { cats: [], stays: 0, nights: 0 }).minTier = S.hosp.minTier;
   }
   if (S.hperson == null) S.hperson = 0;
+  for (const [k, u] of Object.entries(S.hospUse)) if (!u.mls) tierFromCats(u, Number(k));
   // nights only count once there's a stay: no stays → 0 nights (older saves defaulted to 2)
   for (const u of Object.values(S.hospUse)) if (!u.stays) u.nights = 0;
   const hp = () => (S.hospUse[S.hperson] = S.hospUse[S.hperson] || { cats: [], stays: 0, nights: 0 });
@@ -3527,8 +3527,7 @@ function initForm() {
     renderHospPerson(); changed();
   });
   $('keepNote').addEventListener('click', (e) => { if (e.target.id !== 'keepOff') return; const i = S.hperson; S.keep[i] = false; const k = $(`keep${i}`); if (k) k.checked = false; renderHospPerson(); changed(); });
-  $('htier-up').addEventListener('click', (e) => { if (!e.target.closest('#retick')) return; const u = hp(); u.cats = [...new Set([...(u.cats || []), ...(meta?.tierMinimums?.[u.minTier || 'Basic'] || [])])]; syncHosp(); renderHospPerson(); changed(); });
-  $('htier').addEventListener('change', (e) => { setTier(hp(), e.target.value); syncHosp(); renderHospPerson(); changed(); });
+  $('htier').addEventListener('change', (e) => { setTier(hp(), e.target.value); tierFromCats(hp(), S.hperson); syncHosp(); renderHospPerson(); changed(); });
   $('maxExcess').addEventListener('change', (e) => { setPopt(poptPerson(), 'maxExcess', Number(e.target.value)); renderHospPerson(); changed(); });
   for (const k of ['noDayExcess', 'noKidsExcess', 'allowRestricted']) $(k).addEventListener('change', (e) => { setPopt(poptPerson(), k, e.target.checked); changed(); });
   // Fund track record: a minimum level for each figure, whole percentages in 2% steps from the state's median
@@ -3558,10 +3557,8 @@ function initForm() {
     const u = hp();
     u.cats = e.target.checked ? [...new Set([...(u.cats || []), k])] : (u.cats || []).filter((x) => x !== k);
     if (k === 'PregnancyBirth') u.preg = e.target.checked;
-    // ticking something can raise the level (to the lowest tier that guarantees it); it never lowers the level
-    // you picked (Silver Plus guarantees the same categories as Silver, so recalculating would drop it back)
-    const need = tierForCats(u.cats), cur = u.minTier || 'Basic';
-    if (e.target.checked && tierRank(need) > tierRank(cur)) u.minTier = need;
+    // the tier follows the ticks: the highest tier whose categories are all ticked
+    tierFromCats(u, S.hperson);
     syncHosp();
     renderHospPerson();
     changed();
@@ -4130,8 +4127,7 @@ async function randomScenario(id) {
         if (n === 'sport') u.sport = true;
         (hpNames[i] ||= []).push(hp.label);
       }
-      const need = tierForCats(u.cats);
-      if (i < 2 && tierRank(need) > tierRank(u.minTier || 'Basic')) u.minTier = need;
+      if (i < 2) tierFromCats(u, i);
       if (i < 2 && P.stays && RND.chance(P.stays)) { u.stays = 1; u.nights = RND.int(1, 6); }
     }
     S.hosp = { ...S.hosp, minTier: base, maxExcess: RND.weighted(P.excess), allowRestricted: RND.chance(0.1) };
@@ -5108,7 +5104,6 @@ function render(list, anyMap, netMap, data, current) {
   if (!list.length) {
     lastList = list;
     topNow = [];
-    tierNote();
     const rc = recFilterCount, none0 = recFilterOn() && rc && !rc.n;
     const head = recFilterOn()
       ? (none0 ? `No fund meets both your track record levels (funds that ${recLevelsTxt(false)}), so there's nothing to compare. Lower a slider under <b>Fund track record</b>.` : `No policy from a fund that meets your track record levels (funds that ${recLevelsTxt(false)}) fits everything you asked for.`)
@@ -5196,7 +5191,6 @@ function render(list, anyMap, netMap, data, current) {
   cardRole = new Map();
   { let alt = 0; for (const r of top) cardRole.set(r, r === list[0] ? 'cheap' : recPick && r === recPick.r ? 'rec' : upPick && r === upPick.r ? 'up' : simplerPick && r === simplerPick.r ? 'simple' : ++alt === 1 ? 'alt1' : 'alt2'); }
   topNow = top;
-  tierNote();
   // options skipped as near-copies of the cheapest (same cover, one policy different, a few dollars apart); never one
   // whose lower excess could pay back (that's a real choice: the excess tip names it)
   nearSkipped = list.slice(1, Math.max(...top.map((r) => list.indexOf(r)), top.length < 3 ? Math.min(list.length, 6) : 0)).filter((r) => !top.includes(r) && r !== whatIf?.best?.r && !xsReason(r, list[0]) && (nearCopy(r, list[0]) || !addsOver(r, list[0]).length));
@@ -7033,7 +7027,6 @@ function renderHospPerson() {
   $('keepNote').innerHTML = ko ? `${esc(ko)} <button type="button" class="linkbtn" id="keepOff">Turn it off for ${S.hperson === 0 ? 'you' : 'your partner'}</button>` : '';
   $('htier-lbl').textContent = `${who === 'You' ? 'Your' : `${who}'s`} hospital tier at least`;
   $('htier-hint').textContent = S.split && (S.cover === 'C' || S.cover === 'F') ? 'With separate policies each partner only needs their own tier; a shared policy has to meet the highest.' : 'A shared policy has to meet the highest tier anyone needs.';
-  tierNote();
   $('hnights').value = u.nights ?? 0;
   nightsOff();
   // quick fills that suit this person: "Child" only for children; pregnancy ones not for men or children
@@ -7057,7 +7050,7 @@ function renderHospPerson() {
     cb.parentElement.classList.toggle('tier-inc', incl.has(cb.value));
   }
   $('cats-hint').textContent = incl.size
-    ? `Ticked for you: the ${incl.size} categories every ${TIER_LABEL[u.minTier]} policy covers (marked •). Tick or untick freely: the tier moves to the lowest one that covers everything ticked.`
+    ? `Ticked for you: the ${incl.size} categories every ${TIER_LABEL[u.minTier]} policy covers (marked •). Tick or untick freely: the tier above changes to the highest one whose categories are all ticked.`
     : 'Tick anything this person’s cover must include.';
   $('clearPCats').disabled = !(S.hospUse?.[S.hperson]?.cats || []).length;
   $('clearCats').disabled = !Object.values(S.hospUse || {}).some((x) => (x.cats || []).length || x.stays);
@@ -7507,7 +7500,7 @@ function applyHospPreset(id) {
   u.preg = u.cats.includes('PregnancyBirth');
   u.sport = id === 'sport'; // sport cover asked for (its categories can also come with the tier)
   u.mls = false;
-  u.minTier = tierForCats(u.cats);
+  tierFromCats(u, i);
   $('hpresetNote').textContent = `${who}: ${p.desc} Change anything below.`;
   $('hpresetNote').hidden = false;
   $('hpresetNote').dataset.p = String(i);
@@ -8025,49 +8018,17 @@ function costBlock(r, compact) {
   </div>`;
 }
 
-// Lowest tier whose guaranteed categories include everything ticked. Categories only Gold guarantees
-// (e.g. pregnancy, joint replacements) don't force Gold: some Plus policies include them, and the
-// must-cover filter already makes sure they're covered.
-// Gold is the only tier that must cover these, but Silver Plus policies can add them, and no lower tier does
-// (from the government data: pregnancy, for example, appears only on Silver Plus and Gold policies)
-const FROM_SILVER_PLUS = ['PregnancyBirth', 'AssistedReproductive', 'Cataracts', 'Dialysis', 'HospitalPsychiatric', 'JointReplacements', 'WeightLossSurgery'];
-// The tier is only a floor: what's ticked above it still has to be covered. When every card's hospital policy for this
-// person is above the tier picked because of that, say so (otherwise changing the tier looks like it does nothing).
-function tierNote() {
-  const el = $('htier-up');
-  if (!el) return;
-  const i = S.hperson, u = S.hospUse?.[i] || {}, t = u.minTier || 'Basic';
-  const up = u.mls && !(u.cats || []).length ? [] : tierLiftCats(i);
-  const tierOf = (r) => { const ps = hospParts(r); return (ps.find((x) => x.i === i) || ps[0])?.p?.h?.tier; };
-  const above = up.length && topNow.length && topNow.every((r) => { const x = tierOf(r); return x && tierRank(x) > tierRank(t); });
-  // the other way: some of the tier's own categories unticked, so policies below the tier qualify
-  const mins = meta?.tierMinimums?.[t] || [];
-  const off = mins.filter((c) => catFor(c, i) && !(u.cats || []).includes(c));
-  const below = !above && off.length && topNow.some((r) => { const x = tierOf(r); return x && tierRank(x) < tierRank(t); });
-  const T = esc(TIER_LABEL[t] || t), nm = (cs) => esc(listCats(cs.map((c) => HOSPITAL_CATS[c] || c), 3));
-  el.hidden = !(above || below);
-  el.innerHTML = above ? `The options are above ${T} because ${i === 0 ? "you've" : 'this person has'} also ticked ${nm(up)}, which ${up.length === 1 ? "isn't" : "aren't"} in every ${T} policy. Untick ${up.length === 1 ? 'it' : 'them'} below to see lower tiers.`
-    : below ? `Lower tiers than ${T} are shown because ${off.length} of ${T}'s categories ${off.length === 1 ? 'is' : 'are'} unticked (${nm(off)}). <button type="button" class="linkbtn" id="retick">Tick ${off.length === 1 ? 'it' : 'them'} again</button> to see only ${T} or higher.`
-    : '';
-}
-// ticked categories that no policy of the person's chosen tier has to cover// ticked categories that no policy of the person's chosen tier has to cover (the lowest tier that must is higher)
-function tierLiftCats(i) {
-  const u = S.hospUse?.[i];
-  if (!u) return [];
-  const mins = meta?.tierMinimums || {}, t = u.minTier || 'Basic';
-  const lowest = (c) => (FROM_SILVER_PLUS.includes(c) ? 'SilverPlus' : TIER_ORDER.find((x) => (mins[x] || []).includes(c)));
-  return (u.cats || []).filter((c) => catFor(c, i) && !(mins[t] || []).includes(c) && lowest(c) && tierRank(lowest(c)) > tierRank(t));
-}
-function tierForCats(cats) {
-  const mins = meta?.tierMinimums || {};
-  const lowest = (c) => (FROM_SILVER_PLUS.includes(c) ? 'SilverPlus' : TIER_ORDER.find((t) => (mins[t] || []).includes(c)));
-  let need = 'Basic';
-  for (const c of cats || []) {
-    const t = lowest(c);
-    if (!t || t === 'Gold') continue;
-    if (tierRank(t) > tierRank(need)) need = t;
-  }
-  return need;
+// The tier shown for a person: the highest tier whose categories (the ones that can apply to them) are all ticked.
+// Tiers with the same categories (Silver and Silver Plus, Basic and Basic Plus) keep the one picked, else the lower.
+function tierFromCats(u, i) {
+  if (!u) return;
+  const mins = meta?.tierMinimums || {}, have = new Set(u.cats || []);
+  const need = (t) => (mins[t] || []).filter((c) => catFor(c, i));
+  const met = TIER_ORDER.filter((t) => need(t).every((c) => have.has(c)));
+  const top = met[met.length - 1] || 'Basic';
+  const key = (t) => need(t).slice().sort().join(',');
+  const same = met.filter((t) => key(t) === key(top));
+  u.minTier = same.includes(u.minTier || 'Basic') ? (u.minTier || 'Basic') : same[0];
 }
 
 // ---------------------------------------------------------------- savings and summary
