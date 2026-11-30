@@ -7990,7 +7990,7 @@ function settingsText() {
   const pname = (p) => (p.n.toLowerCase().startsWith(provName(p).toLowerCase()) ? p.n : `${provName(p)} ${p.n}`);
   const nights = (n) => (!n ? 'a day stay' : `${n} night${n === 1 ? '' : 's'}`);
   L.push(`Cover Compass (${new Date().toLocaleString('en-AU', { dateStyle: 'short', timeStyle: 'short' })})`);
-  part(() => `${S.stateCode} ${coverName[effCover()] || effCover()}: ${[0, 1].slice(0, adultsCount()).map((i) => `${who(i)} ${S.ages[i]}${S.gender?.[i] || ''}`).join(', ')}${S.kids && hasKids() ? `, ${S.kids} child${S.kids > 1 ? 'ren' : ''}` : ''} · ${fmt(S.income)} · ${{ HE: 'hospital + extras', H: 'hospital only', E: 'extras only' }[S.want]} · ${S.funds?.length ? (MAJOR_FUNDS.every((k) => S.funds.includes(k)) && S.funds.length === MAJOR_FUNDS.length ? 'major funds' : `funds ${S.funds.join(', ')}`) : 'all funds'}${!S.mixFunds ? ' · one fund only' : ''}${(S.cover === 'C' || S.cover === 'F') && !S.split ? ' · no separate policies' : ''}${S.preferred ? ' · preferred providers' : ''}`);
+  part(() => `${S.stateCode} ${coverName[effCover()] || effCover()}: ${[0, 1].slice(0, adultsCount()).map((i) => `${who(i)} ${S.ages[i]}${S.gender?.[i] || ''}`).join(', ')}${S.kids && hasKids() ? `, ${S.kids} child${S.kids > 1 ? 'ren' : ''}` : ''} · ${fmt(S.income)} · ${{ HE: 'hospital + extras', H: 'hospital only', E: 'extras only' }[S.want]} · ${S.funds?.length ? (MAJOR_FUNDS.every((k) => S.funds.includes(k)) && S.funds.length === MAJOR_FUNDS.length ? 'major funds' : `funds ${S.funds.join(', ')}`) : 'all funds'}${!S.mixFunds ? ' · one fund only' : ''}${(S.cover === 'C' || S.cover === 'F') && !S.split ? ' · no separate policies' : ''}${S.preferred ? ' · preferred providers' : ''}${(() => { const l = [0, 1].slice(0, adultsCount()).map((i) => [i, adultLhc()[i] || 0]).filter(([, v]) => v > 0); return l.length ? ` · LHC loading ${l.map(([i, v]) => `${who(i)} ${v}%`).join(', ')}` : ''; })()}${S.rebateTier !== '' && S.rebateTier != null ? ` · rebate tier set to ${S.rebateTier}` : ''}`);
   if (S.want !== 'E') part(() => {
     // each adult's own excess options (as the ranking uses them); children follow the policy they're on
     const opt = (k) => { const i = Number(k); if (i >= adultsCount()) return []; return [popt(i, 'noDayExcess') && 'no same-day excess', popt(i, 'noKidsExcess') && kidsCovered() && 'no excess for children', popt(i, 'allowRestricted') && 'restricted OK', popt(i, 'maxExcess') != null && (popt(i, 'maxExcess') > 0 ? `excess up to ${fmt(popt(i, 'maxExcess'))}` : 'no excess')].filter(Boolean); };
@@ -7999,7 +7999,7 @@ function settingsText() {
       const c = new Set(u.cats || []), i = Number(k), near = u.minTier || 'Basic';
       const base = new Set((meta?.tierMinimums?.[near] || []).filter((x) => catFor(x, i)));
       const add = [...c].filter((x) => !base.has(x)), off = [...base].filter((x) => !c.has(x)).length;
-      const bits = [`${TIER_LABEL[near] || near}${add.length ? ` + ${add.map(catName).join(', ')}` : ''}${off ? ` (${off} of the tier's categories unticked)` : ''}`, ...opt(k), u.stays ? `${u.stays} planned stay${u.stays > 1 ? 's' : ''} (${nights(u.nights || 0)}${u.newCond ? ', not for a current condition' : ''})` : ''].filter(Boolean);
+      const bits = [`${u.mls ? 'cheapest hospital to avoid the surcharge: ' : ''}${TIER_LABEL[near] || near}${add.length ? ` + ${add.map(catName).join(', ')}` : ''}${off ? ` (${off} of the tier's categories unticked)` : ''}`, ...opt(k), u.stays ? `${u.stays} planned stay${u.stays > 1 ? 's' : ''} (${nights(u.nights || 0)}${u.newCond ? ', not for a current condition' : ''})` : ''].filter(Boolean);
       return `${who(Number(k))} ${bits.join(', ')}`;
     });
     // adults with no entry still have their own excess options
@@ -8017,11 +8017,24 @@ function settingsText() {
   });
   part(() => {
     const sets = curSets().filter((set) => !set.partner || partnerSeparate());
-    const txt = sets.map((set) => { const ps2 = currentProducts(set); const nm = ps2.length ? ps2.map(pname).join(' + ') : 'no cover'; return sets.length > 1 ? `${set.partner ? 'partner' : 'you'} ${nm}` : nm; }).join(' · ');
+    const paid = (st) => { const m = (v) => (v !== '' && v != null && Number(v) > 0 ? fmtc(Number(v)) : ''); const t = m(st.tPaid), h = m(st.hPaid), e = m(st.ePaid); return t ? `, paying ${t}/mth` : h || e ? `, paying ${[h && `${h}/mth hospital`, e && `${e}/mth extras`].filter(Boolean).join(' + ')}` : ''; };
+    const txt = sets.map((set) => { const ps2 = currentProducts(set); const nm = ps2.length ? ps2.map(pname).join(' + ') : 'no cover'; const ty = ps2.length && (set.partner || curCoverOf(set) !== effCover()) ? ` (${coverName[curCoverOf(set)] || curCoverOf(set)} policy)` : ''; return `${sets.length > 1 ? `${set.partner ? 'partner' : 'you'} ` : ''}${nm}${ty}${paid(set.st)}`; }).join(' · ');
     const kf = S.want !== 'E' && keepFloor();
     return `Now: ${txt}${S.keepAns === 'yes' ? ` · keep at least this cover${kf ? ' (hospital categories, extras held, ambulance, no higher excess)' : ''}` : ''}`;
   });
-  part(() => { const n = Object.entries(S.usage || {}).filter(([k]) => Number(k) < ps.length).map(([k, u]) => [k, Object.values(u).filter((v) => v > 0).length]).filter(([, v]) => v); const mb = Object.entries(S.usage || {}).filter(([k]) => Number(k) < ps.length).flatMap(([k, u]) => Object.keys(u).filter((id) => isMaybe(Number(k), id)).map((id) => `${lc1(svcShort(id))} ×${u[id]} (${who(Number(k))})`)); return S.want !== 'H' && n.length ? `Extras: services entered for ${n.map(([k, v]) => `${who(Number(k))} (${v})`).join(', ')}${mb.length ? `; maybe, counted at half: ${mb.join(', ')}` : ''}` : ''; });
+  part(() => {
+    if (S.want === 'H') return '';
+    const nm = (id) => (CATALOGUE.find((c) => c.id === id)?.label || id).replace(/ \(\d+\)$/, '');
+    const per = Object.entries(S.usage || {}).filter(([k, u]) => Number(k) < ps.length && Object.values(u).some((v) => v > 0)).map(([k, u]) => {
+      const i = Number(k), ids = Object.keys(u).filter((id) => u[id] > 0);
+      const sure = ids.filter((id) => !isMaybe(i, id)).map((id) => `${nm(id)} ×${u[id]}`), maybe = ids.filter((id) => isMaybe(i, id)).map((id) => `${nm(id)} ×${u[id]}`);
+      return `${who(i)}: ${sure.join(', ') || 'nothing definite'}${maybe.length ? `; maybe (counted at half): ${maybe.join(', ')}` : ''}`;
+    });
+    if (!per.length) return 'Extras: no services entered';
+    const fees = Object.entries(S.fees || {}).filter(([id, v]) => v !== '' && v != null && Number(v) !== CATALOGUE.find((c) => c.id === id)?.fee).map(([id, v]) => `${nm(id)} ${fmt(Number(v))}`);
+    return `Extras — ${per.join(' · ')}${fees.length ? `\nFees changed: ${fees.join(', ')}` : ''}`;
+  });
+  part(() => { const on = (S.scen || []).map((id) => SCENARIOS.find((x) => x.id === id)?.label || id); return on.length ? `What-ifs counted: ${on.join(', ')}` : ''; });
   part(() => [...document.querySelectorAll('.top3 .card')].map((c, i) => {
     const badge = [...c.querySelectorAll('.badge')].map((b) => b.innerText.replace(/[^\w &+-]/g, '').trim()).filter(Boolean).join(' + ');
     const cost = (c.innerText.match(/Your (?:yearly )?cost[^$]*(\$[\d,]+)/) || [])[1] || '';
