@@ -87,6 +87,12 @@ input[type=number] { text-align: right; }
 .stepper button { width: 28px; height: 30px; border: 0; background: var(--surface-2); cursor: pointer; font-weight: 700; }
 .stepper output { min-width: 26px; text-align: center; font-weight: 700; }
 .stepper.on output { color: var(--accent); }
+.mbwrap { display: block; }
+.mbwrap:empty { display: none; }
+.mbseg { display: inline-flex; margin-top: 4px; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font-weight: 500; }
+.mbseg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; padding: 2px 9px; cursor: pointer; line-height: 1.5; }
+.mbseg button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 650; }
+.mbseg button[data-v="1"][aria-pressed="true"] { background: #b26b00; }
 .fee { position: relative; }
 .fee::before { content: "$"; position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; }
 .fee input { padding: 6px 6px 6px 18px; font-size: 13px; }
@@ -123,6 +129,10 @@ input[type=number] { text-align: right; }
 .card { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .card.first { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .top3 > .card { height: 100%; }
+/* the option number, in grey above each card */
+.top3 { padding-top: 20px; row-gap: 34px; }
+.top3 > .card { position: relative; overflow: visible; }
+.top3 > .card[data-num]::before { content: attr(data-num); position: absolute; top: -21px; left: 4px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
 .costblk .kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .costblk .big { margin: 2px 0 6px; }
 .sbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
@@ -813,6 +823,9 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 .cardtot { display: flex; flex-direction: column; gap: 2px; }
 .cardtot .nowlbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: none; }
 .cardtot .rankline { font-size: 11.5px; color: var(--muted); }
+.cardtot .mbline { font-size: 12px; font-weight: 600; color: #b26b00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cardtot .mbline { color: #f0b45a; } }
+:root[data-theme="dark"] .cardtot .mbline { color: #f0b45a; }
 .cardtot .yr2, .savebadge .yr2 { display: block; font-size: 12px; font-weight: 600; color: var(--accent); margin-top: 2px; opacity: 1; }
 .rankon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 4px; padding: 8px 12px; border-radius: 10px; background: var(--gold-soft); color: var(--fg); font-size: 13px; }
 .rankon > span:first-child { flex: 1 1 260px; min-width: 0; }
@@ -1164,6 +1177,7 @@ details.hosp-list li > span:first-child { min-width: 0; overflow-wrap: break-wor
 /* the monthly premium is the headline; the saving under it, then the year's total as a quieter line */
 .cardtop.savefirst .savebadge { padding: 8px 12px; font-size: 14px; }
 .cardtop.savefirst .savebadge b { font-size: 22px; line-height: 1.1; }
+.savebadge b.rng, .cardtop.savefirst .savebadge b.rng { font-size: 18px; white-space: nowrap; }
 .cardtop.savefirst .savebadge span b { font-size: 15px; }
 .mhead { display: flex; flex-direction: column; gap: 1px; }
 .mhead > .nowlbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
@@ -2474,7 +2488,36 @@ function limitFor(cat, product) {
  * usage: [{ person: 0, id: 'd114', count: 2, fee?: 150 }]
  * opts: { fees: {id: fee}, preferred: bool }
  */
+/**
+ * Extras benefits. Services marked `maybe` (might be needed this year) count at half weight: the result is halfway
+ * between a year without them and a year with them, line by line, so the lines still add up to the totals.
+ * outOfPocketDef / outOfPocketAll: what's paid out of pocket in each of those two years.
+ */
+const MAYBE_WEIGHT = 0.5;
 function extrasBenefits(product, usage, opts = {}) {
+  if (!usage.some((u) => u.maybe && u.count > 0)) return extrasCore(product, usage, opts);
+  const all = extrasCore(product, usage, opts);
+  const def = extrasCore(product, usage.filter((u) => !u.maybe), opts);
+  const w = MAYBE_WEIGHT;
+  let di = 0;
+  const lines = all.lines.map((l) => {
+    if (l.maybe) return { ...l, feeIf: l.fee, benefitIf: l.benefit, fee: round2(l.fee * w), benefit: round2(l.benefit * w) };
+    const d = def.lines[di++];
+    const bd = d ? d.benefit : l.benefit;
+    if (Math.abs(bd - l.benefit) < 0.005) return l;
+    // the maybe services change what this one pays (a shared limit, or a choose-your-own group swapped out)
+    return { ...l, benefitDef: bd, benefitIf: l.benefit, benefit: round2(bd * (1 - w) + l.benefit * w), capped: d?.capped || l.capped, maybeShift: true };
+  });
+  const totalFees = round2(lines.reduce((s, l) => s + l.fee, 0));
+  const totalBenefit = round2(lines.reduce((s, l) => s + l.benefit, 0));
+  return {
+    ...all, lines, totalFees, totalBenefit, outOfPocket: round2(totalFees - totalBenefit),
+    outOfPocketDef: def.outOfPocket, outOfPocketAll: all.outOfPocket, maybe: true,
+    notes: [...new Set([...all.notes, ...def.notes])],
+  };
+}
+
+function extrasCore(product, usage, opts = {}) {
   const fees = opts.fees || {};
   const lines = [];
   const notes = new Set();
@@ -2511,6 +2554,7 @@ function extrasBenefits(product, usage, opts = {}) {
         }
       }
       const line = { person: u.person, id: u.id, label: item.label, fee, ...r };
+      if (u.maybe) line.maybe = true;
       // what the person's current policy pays for this service (when switching): u.old, one per service
       if (u.old?.length) line.old = u.old[Math.min(n, u.old.length - 1)];
       lines.push(line);
@@ -3179,6 +3223,11 @@ function combineSplit(a, b, needs, keepPersons = false) {
     totalFees: round2((a.extras?.totalFees || 0) + (b.extras?.totalFees || 0)),
     totalBenefit: round2((a.extras?.totalBenefit || 0) + (b.extras?.totalBenefit || 0)),
     outOfPocket: round2((a.extras?.outOfPocket || 0) + (b.extras?.outOfPocket || 0)),
+    ...(a.extras?.maybe || b.extras?.maybe ? {
+      maybe: true,
+      outOfPocketDef: round2(['a', 'b'].reduce((t, k) => { const e = (k === 'a' ? a : b).extras; return t + (e ? e.outOfPocketDef ?? e.outOfPocket : 0); }, 0)),
+      outOfPocketAll: round2(['a', 'b'].reduce((t, k) => { const e = (k === 'a' ? a : b).extras; return t + (e ? e.outOfPocketAll ?? e.outOfPocket : 0); }, 0)),
+    } : {}),
     waits: { ...(b.extras?.waits || {}), ...(a.extras?.waits || {}) },
     notes: [...new Set([...(a.extras?.notes || []), ...(b.extras?.notes || [])])],
     estimated: !!(a.extras?.estimated || b.extras?.estimated),
@@ -3293,7 +3342,7 @@ const defaults = () => ({
   hosp: { minTier: 'Basic', maxExcess: 750, cats: [], allowRestricted: false, admissions: 0 },
   hospUse: {}, hperson: 0, // per person: { cats: [...], stays: n, nights: n }
   amb: { trips: 0, cost: '' },
-  fees: {}, usage: structuredClone(EXAMPLE), person: 0, example: true,
+  fees: {}, usage: structuredClone(EXAMPLE), maybe: {}, person: 0, example: true,
 });
 let S = defaults();
 // Nothing is kept between visits for now: every visit starts on the welcome page with nothing filled in,
@@ -3589,7 +3638,7 @@ function initForm() {
   if (!S.cur) S.cur = { hFund: '', hKey: '', eFund: '', eKey: '' };
   if (!S.curP) S.curP = { cover: 'S', hFund: '', hKey: '', eFund: '', eKey: '' };
   for (const set of curSets()) bindCurrent(set);
-  const clearServices = () => { S.usage = {}; S.example = false; renderServices(); renderPeople(); changed(); };
+  const clearServices = () => { S.usage = {}; S.maybe = {}; S.example = false; renderServices(); renderPeople(); changed(); };
   $('clear').addEventListener('click', clearServices);
   $('clearAll').addEventListener('click', clearServices);
   $('form').addEventListener('submit', (e) => e.preventDefault());
@@ -3912,6 +3961,27 @@ function renderPeople() {
   for (const b of $('people').querySelectorAll('button')) b.addEventListener('click', () => { S.person = Number(b.dataset.i); renderPeople(); renderServices(); });
 }
 
+// A service someone might need this year (a root canal, say) rather than one they definitely use: costed at half
+// weight, halfway between a year without it and a year with it.
+const isMaybe = (p, id) => !!S.maybe?.[p]?.[id] && (S.usage?.[p]?.[id] || 0) > 0;
+function setMaybe(p, id, on) {
+  S.maybe = S.maybe || {};
+  const m = (S.maybe[p] = S.maybe[p] || {});
+  if (on) m[id] = true; else delete m[id];
+  if (!Object.keys(m).length) delete S.maybe[p];
+}
+const anyMaybe = () => Object.entries(S.usage || {}).some(([p, u]) => Number(p) < people().length && Object.keys(u).some((id) => isMaybe(Number(p), id)));
+const maybeSeg = (p, id) => ((S.usage?.[p]?.[id] || 0) > 0 ? `<span class="mbseg" data-mb="${id}" role="group" aria-label="How sure"><button type="button" data-v="0" aria-pressed="${!isMaybe(p, id)}">Definitely</button><button type="button" data-v="1" aria-pressed="${isMaybe(p, id)}" title="Might be needed this year: counted at half">Maybe</button></span>` : '');
+function maybeClick(e, p, after) {
+  const b = e.target.closest('.mbseg button'); if (!b) return false;
+  const id = b.closest('.mbseg').dataset.mb;
+  setMaybe(p, id, b.dataset.v === '1');
+  for (const x of b.closest('.mbseg').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+  after?.();
+  changed();
+  return true;
+}
+
 function renderServices() {
   const groups = [...new Set(CATALOGUE.filter((c) => !c.hidden).map((c) => c.group))];
   const mine = S.usage[S.person] || {};
@@ -3922,7 +3992,7 @@ function renderServices() {
     return `<details class="svc-group" ${open ? 'open' : ''}><summary>${esc(g)}<span class="ct">${ct ? ct + ' booked' : ''}</span></summary>${
       items.map((c) => {
         const n = mine[c.id] || 0;
-        return `<div class="svc"><span class="name">${esc(c.label)}</span>
+        return `<div class="svc"><span class="name">${esc(c.label)}<span class="mbwrap">${maybeSeg(S.person, c.id)}</span></span>
           <span class="stepper ${n ? 'on' : ''}"><button type="button" data-id="${c.id}" data-d="-1" aria-label="One fewer ${esc(c.label)}">−</button><output id="n-${c.id}">${n}</output><button type="button" data-id="${c.id}" data-d="1" aria-label="One more ${esc(c.label)}">+</button></span>
           <span class="fee"><input type="number" id="fee-${c.id}" min="0" step="5" value="${S.fees[c.id] ?? c.fee}" aria-label="Fee for ${esc(c.label)}"></span></div>`;
       }).join('')}</details>`;
@@ -3932,7 +4002,8 @@ function renderServices() {
       const id = b.dataset.id;
       const u = (S.usage[S.person] = S.usage[S.person] || {});
       u[id] = Math.max(0, Math.min(99, (u[id] || 0) + Number(b.dataset.d)));
-      if (!u[id]) delete u[id];
+      if (!u[id]) { delete u[id]; setMaybe(S.person, id, false); }
+      b.closest('.svc').querySelector('.mbwrap').innerHTML = maybeSeg(S.person, id);
       const out = $(`n-${id}`);
       out.textContent = u[id] || 0;
       out.parentElement.classList.toggle('on', !!u[id]);
@@ -3943,6 +4014,7 @@ function renderServices() {
       changed();
     });
   }
+  $('svcs').onclick = (e) => maybeClick(e, S.person);
   for (const inp of $('svcs').querySelectorAll('.fee input')) {
     inp.addEventListener('input', () => {
       const v = Number(inp.value);
@@ -4117,7 +4189,7 @@ async function randomScenario(id) {
   id = RND_PROFILES[id] ? id : RND.pick(Object.keys(RND_PROFILES));
   const P = RND_PROFILES[id], label = PRESETS.find((x) => x.id === id)?.label || id;
   const keep = { optsOpen: S.optsOpen, funds: [] };
-  S = { ...defaults(), ...keep, usage: {}, hospUse: {}, scen: [], example: false, fresh: false, blank: {}, wantPicked: true, preset: id, pickV: 1, mixV: 1, keepV: 1 };
+  S = { ...defaults(), ...keep, usage: {}, maybe: {}, hospUse: {}, scen: [], example: false, fresh: false, blank: {}, wantPicked: true, preset: id, pickV: 1, mixV: 1, keepV: 1 };
   const couple = P.cover === 'C' || P.cover === 'F';
   S.stateCode = RND.weighted(RND_STATES);
   S.cover = P.cover;
@@ -4309,7 +4381,7 @@ function query(preferred) {
   for (const [p, items] of Object.entries(S.usage)) {
     if (Number(p) >= nPeople) continue;
     if (Number(p) >= kidStart() && !kidsCovered()) continue; // children aren't on a single/couple policy: costed separately
-    for (const [id, count] of Object.entries(items)) usage.push({ person: Number(p), id, count, fee: S.fees[id] });
+    for (const [id, count] of Object.entries(items)) usage.push({ person: Number(p), id, count, fee: S.fees[id], ...(isMaybe(Number(p), id) ? { maybe: true } : {}) });
   }
   psychOnMedicare(usage);
   oldBenefitsInto(usage, preferred);
@@ -4389,6 +4461,7 @@ function optAmbFull(r, i) {
   return (r.split ? full(r.split[i]?.products || []) : full(r.products)) || !!add;
 }
 let whatIf = null; // { lo, hi }: key -> { total, rank } at half and 1.5x usage
+let maybeLead = null; // { def, all }: the cheapest option without the "maybe" services, and with them
 // Ranked on the first year: when waiting periods make Year 1 cost a lot more (braces or major dental starting soon),
 // the list, the savings and the cards use year-1 totals, with the from-year-2 figures beside them.
 let rankY1 = false, rankY1Offered = false;
@@ -4545,6 +4618,7 @@ async function compute() {
   };
   let list = dedupe(S.preferred ? net : any);
   whatIf = null;
+  maybeLead = null;
   rankY1 = false; rankY1Offered = false; y2Top = null; rankTreat = false;
   if (S.want !== 'H' && list.length) {
     // first year after switching: extras used during waiting periods pay nothing (waits served on current cover carry over)
@@ -4585,7 +4659,7 @@ async function compute() {
     // ranked on Year 1: options near the top that the normal ranking didn't pair need their from-year-2 figure too
     if (rankY1) { const nq = query(S.preferred); for (const r of list.slice(0, 120)) if (!ongoing.has(keyOf(r))) ongoing.set(keyOf(r), repricedTotal(r, nq, false)); }
     // What if usage is lighter or heavier? Re-rank (on the same basis) and see where the top options land.
-    const scaled = (f, round) => { const q = query(S.preferred); q.firstYear = rankY1; q.usage = q.usage.map((u) => ({ ...u, count: round(u.count * f) })).filter((u) => u.count > 0); return q; };
+    const scaled = (f, round) => { const q = query(S.preferred); q.firstYear = rankY1; q.usage = q.usage.map((u) => (u.maybe ? u : { ...u, count: round(u.count * f) })).filter((u) => u.count > 0); return q; };
     const lo = rankAll(scaled(0.5, Math.floor));
     const hi = rankAll(scaled(1.5, Math.ceil));
     const pos = (l) => new Map(l.map((r, i) => [keyOf(r), { total: r.total, rank: i + 1 }]));
@@ -4610,6 +4684,13 @@ async function compute() {
       if (!best || worst < best.worst) best = { r, worst, rank: i + 1 };
     });
     whatIf.best = best;
+    // "maybe" services: the cheapest option in a year without them, and in a year with them
+    maybeLead = null;
+    if (anyMaybe() && !rankY1) {
+      const mq = (withThem) => { const q = query(S.preferred); q.usage = withThem ? q.usage.map(({ maybe, ...u }) => u) : q.usage.filter((u) => !u.maybe); return q; };
+      const d0 = rankAll(mq(false))[0], a0 = rankAll(mq(true))[0];
+      if (d0 && a0) maybeLead = { def: { r: d0, t: d0.total }, all: { r: a0, t: a0.total } };
+    }
     if (bracesUsed() && bracesStart() !== 'later' && !rankY1 && S.rankOn !== 'ongoing') whatIf.best = null;
     // braces over the treatment: average Year 1 and Year 2 (unless a year was picked to rank on)
     rankTreat = !rankY1 && bracesUsed() && bracesStart() !== 'later' && S.rankOn !== 'ongoing';
@@ -6036,7 +6117,7 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
   // no badge reason: "Why it stands out" takes its place (two ticks at most); with one, the ticks go under More details
   const why = cb.hasWhy ? cb.why : `<div class="cardwhy">${(() => { const w = whyLine(r, topNow, 2); return w ? `<div class="whyline">${w}</div>` : ''; })()}</div>`;
   const wlMore = cb.hasWhy ? whyLine(r, topNow) : '';
-  return `<article class="panel card ${i === 0 ? 'first' : 'compact'}">
+  return `<article class="panel card ${i === 0 ? 'first' : 'compact'}" data-num="#${lastList.indexOf(r) + 1}">
     ${cb.top}
     <div class="head"><div><div class="fund">${r.split ? 'Separate policies for each of you' : r.mixed ? 'Hospital and extras · 2 funds' : r.products.length > 1 ? 'Hospital and extras · 1 fund' : 'One policy'}${ambFundTag(r)}</div>${r.split ? splitBlocks(r) : oneBlock(r)}</div></div>
     ${why}
@@ -6582,7 +6663,7 @@ function sideBySide(cur, top, q, list = top, picked = false) {
   }));
   const pc = prosCons(cur, top);
   const glanceRow = `<tr class="pcrow"><td>At a glance<span class="sm">${cur ? (noCoverNow ? 'compared with having no cover' : 'compared with your existing cover') : `compared with Option #${topNowRank(top, top[0])}`}</span></td>${cols.map((c) => `<td class="${c.cls}">${c.r === cur ? curGlance(c.r) : pc.get(c.r) || ''}</td>`).join('')}</tr>`;
-  const head = cols.map((c) => `<th class="${c.cls}"><div class="thtop"><span class="thk">${c.head}${c.r === cur ? '' : `<button type="button" class="unpick" data-unpick="${esc(keyOf(c.r))}" aria-label="Remove ${esc(c.head)} from the comparison" title="Remove from comparison">&times;</button>`}</span><b>${!c.r.products.length ? 'No cover now' : c.r.split ? 'Two separate policies' : c.r.mixed ? 'Two policies · 2 funds' : 'One policy'}${c.r === cur ? '' : ambFundTag(c.r)}</b></div>${c.r.products.length ? (() => { const m = monthPrem(c.r), d = cur && c.r !== cur && cur.products.length ? Math.round(m) - Math.round(monthPrem(cur)) : 0; return `<div class="thmonth"><span class="thm1"><b>${fmt(m)}</b> a month${Math.abs(d) >= 1 ? ` <span class="${d < 0 ? 'mdn' : 'mup'}">(${d < 0 ? '−' : '+'}${fmt(Math.abs(d))})</span>` : ''}</span><span class="sm">premiums after rebate</span></div>`; })() : ''}${!c.r.products.length ? `<div class="nocov">You pay for your services yourself${c.r.mls ? ', plus the Medicare levy surcharge' : ''}.</div>` : c.r.split ? splitBlocks(c.r) : oneBlock(c.r)}${c.r.products.some((p) => notOpenNote(p)) ? `<span class="hint">${esc(notOpenNote(c.r.products.find((p) => notOpenNote(p))).replace(/^./, (x) => x.toUpperCase()))}</span>` : ''}</th>`).join('');
+  const head = cols.map((c) => `<th class="${c.cls}"><div class="thtop"><span class="thk">${c.head}${c.r === cur ? '' : `<button type="button" class="unpick" data-unpick="${esc(keyOf(c.r))}" aria-label="Remove ${esc(c.head)} from the comparison" title="Remove from comparison">&times;</button>`}</span><b>${!c.r.products.length ? 'No cover now' : c.r.split ? 'Two separate policies' : c.r.mixed ? 'Two policies · 2 funds' : 'One policy'}${c.r === cur ? '' : ambFundTag(c.r)}</b></div>${c.r.products.length ? (() => { const m = monthPrem(c.r), d = cur && c.r !== cur && cur.products.length ? Math.round(m) - Math.round(monthPrem(cur)) : 0; return `<div class="thmonth"><span class="thm1"><b>${fmt(m)}</b>/mth${Math.abs(d) >= 1 ? ` <span class="${d < 0 ? 'mdn' : 'mup'}">(${fmt(Math.abs(d))} ${d < 0 ? 'cheaper' : 'more expensive'})</span>` : ''}</span><span class="sm">premiums after rebate</span></div>`; })() : ''}${!c.r.products.length ? `<div class="nocov">You pay for your services yourself${c.r.mls ? ', plus the Medicare levy surcharge' : ''}.</div>` : c.r.split ? splitBlocks(c.r) : oneBlock(c.r)}${c.r.products.some((p) => notOpenNote(p)) ? `<span class="hint">${esc(notOpenNote(c.r.products.find((p) => notOpenNote(p))).replace(/^./, (x) => x.toUpperCase()))}</span>` : ''}</th>`).join('');
   return `<section class="panel sbs-panel${picked ? ' picked' : ''}"><details class="restdet sbsdet"${S.sbsOpen ? ' open' : ''}><summary><h2 class="ph">${cur ? (cur.products.length ? 'Compare to existing' : 'Compare with no cover') : 'Compare options'}</h2></summary>
     <p class="pickline">${picked ? `Showing the ${top.length} option${top.length === 1 ? '' : 's'} you picked. <button type="button" class="linkbtn" id="pickReset">Back to ${lastTopN === 1 ? 'your best option' : `the top ${lastTopN}`}</button>` : `Showing ${lastTopN === 1 ? 'your best option' : `the top ${lastTopN}`}. Untick one on its card to take it out, or tick any option in the list below to add it (up to 3).`}</p>
     ${cur && !noCoverNow ? `<p class="hint" style="padding:4px 16px 0;margin:0">If you switch, waiting periods you've already served carry over for the same level of cover. You'd serve new waits only on benefits that are higher or new.</p>` : ''}
@@ -7087,7 +7168,7 @@ function renderHospPerson() {
 
 // Clear everything back to a blank form (state and income too, so the next client starts clean), then reload.
 function resetAll() {
-  S = { ...defaults(), usage: {}, example: false, preset: null, hospUse: {}, scen: [], funds: [], pick: null, fresh: true, optsOpen: false, mixV: 1, keepV: 1, wantPicked: false, blank: { cover: 1, state: 1, g0: 1, g1: 1, income: 1 } };
+  S = { ...defaults(), usage: {}, maybe: {}, example: false, preset: null, hospUse: {}, scen: [], funds: [], pick: null, fresh: true, optsOpen: false, mixV: 1, keepV: 1, wantPicked: false, blank: { cover: 1, state: 1, g0: 1, g1: 1, income: 1 } };
   save();
   // nothing is kept between visits, so starting again is a fresh load (without any share link in the address)
   if (location.hash) location.replace(location.href.split('#')[0]); else location.reload();
@@ -7503,6 +7584,7 @@ function applyExtrasPreset(id) {
   const p = EXTRAS_PRESETS.find((x) => x.id === id);
   if (!p) return;
   S.usage[S.person] = { ...p.usage };
+  if (S.maybe) delete S.maybe[S.person];
   S.example = false;
   const who = people()[S.person]?.label || 'You';
   $('xpresetNote').textContent = `${who}: ${p.desc}${p.source ? ` (${p.source}.)` : ''} Change anything below.`;
@@ -7938,7 +8020,7 @@ function settingsText() {
     const kf = S.want !== 'E' && keepFloor();
     return `Now: ${txt}${S.keepAns === 'yes' ? ` · keep at least this cover${kf ? ' (hospital categories, extras held, ambulance, no higher excess)' : ''}` : ''}`;
   });
-  part(() => { const n = Object.entries(S.usage || {}).filter(([k]) => Number(k) < ps.length).map(([k, u]) => [k, Object.values(u).filter((v) => v > 0).length]).filter(([, v]) => v); return S.want !== 'H' && n.length ? `Extras: services entered for ${n.map(([k, v]) => `${who(Number(k))} (${v})`).join(', ')}` : ''; });
+  part(() => { const n = Object.entries(S.usage || {}).filter(([k]) => Number(k) < ps.length).map(([k, u]) => [k, Object.values(u).filter((v) => v > 0).length]).filter(([, v]) => v); const mb = Object.entries(S.usage || {}).filter(([k]) => Number(k) < ps.length).flatMap(([k, u]) => Object.keys(u).filter((id) => isMaybe(Number(k), id)).map((id) => `${lc1(svcShort(id))} ×${u[id]} (${who(Number(k))})`)); return S.want !== 'H' && n.length ? `Extras: services entered for ${n.map(([k, v]) => `${who(Number(k))} (${v})`).join(', ')}${mb.length ? `; maybe, counted at half: ${mb.join(', ')}` : ''}` : ''; });
   part(() => [...document.querySelectorAll('.top3 .card')].map((c, i) => {
     const badge = [...c.querySelectorAll('.badge')].map((b) => b.innerText.replace(/[^\w &+-]/g, '').trim()).filter(Boolean).join(' + ');
     const cost = (c.innerText.match(/Your (?:yearly )?cost[^$]*(\$[\d,]+)/) || [])[1] || '';
@@ -8167,7 +8249,7 @@ function netCoverWhy(c, r) {
 function monthPrem(r) {
   return r ? ((r.premium?.net || 0) + (r.ambAddOn?.net || 0)) / 12 : 0;
 }
-// "$464 a month   now $770 a month (−$306)": the card's headline, against the premiums paid now
+// "$464/mth   now $770/mth ($306 cheaper)": the card's headline, against the premiums paid now
 function monthHead(r) {
   const m = monthPrem(r);
   let cmp = '';
@@ -8175,11 +8257,11 @@ function monthHead(r) {
   else if (curNow && r !== curNow) {
     if (curNow.products?.length) {
       const c = monthPrem(curNow), d = Math.round(m) - Math.round(c);
-      cmp = `<span class="mnow">now ${fmt(c)} a month${Math.abs(d) >= 1 ? ` <b class="${d < 0 ? 'mdn' : 'mup'}">(${d < 0 ? '−' : '+'}${fmt(Math.abs(d))})</b>` : ' (the same)'}</span>`;
+      cmp = `<span class="mnow">now ${fmt(c)}/mth${Math.abs(d) >= 1 ? ` <b class="${d < 0 ? 'mdn' : 'mup'}">(${fmt(Math.abs(d))} ${d < 0 ? 'cheaper' : 'more expensive'})</b>` : ' (the same)'}</span>`;
     } else cmp = '<span class="mnow">no cover now</span>';
   }
-  const amb = r.ambAddOn ? `<span class="mhint">incl. ${fmt(r.ambAddOn.net / 12)} a month for ${r.ambAddOn.p.stateScheme ? 'the ambulance scheme' : 'ambulance cover'}</span>` : '';
-  return `<div class="mhead"><span class="nowlbl">Premiums after rebate</span><span class="mrow"><span class="mfig"><b class="mbig">${fmt(m)}</b> a month</span>${cmp}</span>${amb}</div>`;
+  const amb = r.ambAddOn ? `<span class="mhint">incl. ${fmt(r.ambAddOn.net / 12)}/mth for ${r.ambAddOn.p.stateScheme ? 'the ambulance scheme' : 'ambulance cover'}</span>` : '';
+  return `<div class="mhead"><span class="nowlbl">Premiums after rebate</span><span class="mrow"><span class="mfig"><b class="mbig">${fmt(m)}</b>/mth</span>${cmp}</span>${amb}</div>`;
 }
 // The label on the year's total (premiums, plus what you'd pay yourself for your services, excess and any surcharge)
 function totalLabel(r, isCur = false) {
@@ -8220,8 +8302,9 @@ function saveBadge(r) {
   }
   const y1 = yr1Vs(r);
   // the saving on its own: what it costs in cover (a higher excess, fewer categories) and Year 1 go in the card's warnings
+  const mr = maybeSaveRange(r);
   return d > 0
-    ? `<div class="savebadge good">Save <b>${fmt(d)}</b>/yr</div>`
+    ? `<div class="savebadge good">Save <b${mr ? ' class="rng"' : ''}>${mr ? mr.txt : fmt(d)}</b>/yr${mr ? `<span>${mr.sub}</span>` : ''}</div>`
     : noHospNow()
       ? `<div class="savebadge adds"><b>+${fmt(-d)}</b>/yr <span>adds hospital cover (you have none now)</span></div>`
       : curMissNow.length && !coverDrops(r).length
@@ -8504,6 +8587,16 @@ function insightsPanel(list, cur, netMap) {
     else if (curFails().length) out.push({ icon: '&#43;', h: `Meeting what you asked for ${dMore(d)}`, t: `Your current cover has ${esc(curFails().join(' and '))}. Option #1 is the cheapest that meets it.${recRiseTxt(best, cur)}` });
     else if (recHideNow) out.push({ icon: '&#9432;', h: 'With your track record levels, nothing costs less', t: `The cheapest option left out (${esc(recHideNow.fund)}) costs ${fmt(rd(cur.total, recHideNow.r.total))} a year less than you pay now.` });
     else out.push({ icon: '&#10003;', h: 'Your cover is already good value', t: `Nothing in the rankings costs less for what you use.` });
+  }
+  // a "maybe" with a long wait on Option #1 (major dental, say): the totals assume the wait is served
+  if (anyMaybe() && best?.extras && !isCurrentCover(best)) {
+    const ls = best.extras.lines.filter((l) => l.maybe && l.cat && (best.extras.waits?.[l.cat] || 0) >= 12);
+    if (ls.length) {
+      const w = Math.max(...ls.map((l) => best.extras.waits[l.cat]));
+      const what = maybeWhat(), served = new Set(servedCategories());
+      const both = ls.every((l) => served.has(l.cat));
+      out.push({ icon: '&#9203;', h: `If you need ${what} in the next ${w} months`, t: `Option #1 has a ${w}-month wait on it. Until that's served it pays ${both ? 'only what your current cover pays' : 'nothing'} for it, so the figures here assume it happens after the wait.${both ? '' : ' If it might be soon, have it done on your current cover before you switch.'}` });
+    }
   }
   // waiting periods: a new policy pays nothing for services used before the wait is served
   if (rankY1) {
@@ -9356,7 +9449,7 @@ const GUIDE_STEPS = [
           const ct = items.reduce((s, c) => s + (mine[c.id] || 0), 0);
           return `<details class="gsvcg"${ct ? ' open' : ''}><summary><span>${esc(g)}</span>${ct ? `<span class="gbadge">${ct}</span>` : ''}</summary>${items.map((c) => {
             const n = mine[c.id] || 0;
-            return `<div class="gsvc${n ? ' on' : ''}"><span class="gsn">${esc(c.label)}</span><div class="gstep sm" data-svc="${c.id}"><button type="button" data-d="-1" aria-label="One fewer">−</button><output>${n}</output><button type="button" data-d="1" aria-label="One more">+</button></div><div class="gmoney sm"><span>$</span><input type="number" min="0" step="5" data-fee="${c.id}" value="${S.fees[c.id] ?? c.fee}" aria-label="Fee for ${esc(c.label)}"></div></div>`;
+            return `<div class="gsvc${n ? ' on' : ''}"><span class="gsn">${esc(c.label)}<span class="mbwrap">${maybeSeg(G.xp, c.id)}</span></span><div class="gstep sm" data-svc="${c.id}"><button type="button" data-d="-1" aria-label="One fewer">−</button><output>${n}</output><button type="button" data-d="1" aria-label="One more">+</button></div><div class="gmoney sm"><span>$</span><input type="number" min="0" step="5" data-fee="${c.id}" value="${S.fees[c.id] ?? c.fee}" aria-label="Fee for ${esc(c.label)}"></div></div>`;
           }).join('')}</details>`;
         }).join('')}</div><small class="gnote">Fees are typical prices; change them to what your providers charge.</small></div>`;
     },
@@ -9366,7 +9459,7 @@ const GUIDE_STEPS = [
         const b = e.target.closest('.gpill'); if (!b) return;
         G.ans[`x${G.xp}`] = b.dataset.v;
         S.person = G.xp;
-        if (b.dataset.v === 'none') { S.usage[G.xp] = {}; S.example = false; renderServices(); renderPeople(); changed(); } else applyExtrasPreset(b.dataset.v);
+        if (b.dataset.v === 'none') { S.usage[G.xp] = {}; if (S.maybe) delete S.maybe[G.xp]; S.example = false; renderServices(); renderPeople(); changed(); } else applyExtrasPreset(b.dataset.v);
         G.redraw();
       });
       for (const s of el.querySelectorAll('[data-svc]')) s.addEventListener('click', (e) => {
@@ -9374,12 +9467,14 @@ const GUIDE_STEPS = [
         const id = s.dataset.svc;
         const u = (S.usage[G.xp] = S.usage[G.xp] || {});
         u[id] = Math.max(0, Math.min(99, (u[id] || 0) + Number(b.dataset.d)));
-        if (!u[id]) delete u[id];
+        if (!u[id]) { delete u[id]; setMaybe(G.xp, id, false); }
         S.example = false;
+        s.closest('.gsvc').querySelector('.mbwrap').innerHTML = maybeSeg(G.xp, id);
         s.querySelector('output').textContent = u[id] || 0;
         s.closest('.gsvc').classList.toggle('on', !!u[id]);
         S.person = G.xp; renderServices(); renderPeople(); changed();
       });
+      el.querySelector('.gsvcs')?.addEventListener('click', (e) => maybeClick(e, G.xp, () => { S.person = G.xp; renderServices(); }));
       for (const f of el.querySelectorAll('[data-fee]')) f.addEventListener('input', () => {
         const v = Number(f.value); if (f.value === '' || Number.isNaN(v)) return;
         S.fees[f.dataset.fee] = v; renderServices(); changed();
@@ -9999,6 +10094,69 @@ const svcShort = (id) => SVC_PLAIN[id] || (CATALOGUE.find((c) => c.id === id)?.l
 // "Jan 2027": the month a wait of m months ends if cover starts now (wait lines give dates, not just durations)
 const fromDate = (m) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + Number(m || 0)); return d.toLocaleString('en-AU', { month: 'short', year: 'numeric' }); };
 const lc1 = (t) => String(t).replace(/^./, (c) => c.toLowerCase());
+// "Maybe" services: the year's total without them and with them (the ranking uses halfway between)
+function maybeTotals(r) {
+  if (!r) return null;
+  const e = r.extras;
+  if (!e?.maybe) return { def: r.total, all: r.total };
+  return { def: r.total - e.outOfPocket + e.outOfPocketDef, all: r.total - e.outOfPocket + e.outOfPocketAll };
+}
+// "a root canal", "root canals and crowns", "the maybes"
+function maybeWhat() {
+  const by = new Map();
+  for (const [p, u] of Object.entries(S.usage || {})) {
+    if (Number(p) >= people().length) continue;
+    for (const [id, n] of Object.entries(u)) if (isMaybe(Number(p), id)) { const k = lc1(svcShort(id)); by.set(k, (by.get(k) || 0) + n); }
+  }
+  if (!by.size) return '';
+  if (by.size > 2) return 'the maybes';
+  return [...by].map(([k, n]) => (n === 1 && /[^s]s$/.test(k) && !/glasses|lenses|aids|programs|prescriptions|vaccinations|orthotics/.test(k) ? `a ${k.slice(0, -1)}` : k)).join(' and ');
+}
+// the cheapest option in a year without the maybes, and in a year with them: ranked on their own in compute (the
+// cheapest without them may not be among the options ranked on halfway); maybeLead is set in compute
+function maybeLeaders(list) {
+  if (maybeLead) return maybeLead;
+  let d = null, a = null;
+  for (const r of list) { const t = maybeTotals(r); if (!d || t.def < d.t) d = { r, t: t.def }; if (!a || t.all < a.t) a = { r, t: t.all }; }
+  return { def: d, all: a };
+}
+// on the card: does the pick hold whether or not the maybes happen?
+function maybeRankLine(r) {
+  const list = lastList;
+  if (!anyMaybe() || !list.length || rankY1) return '';
+  const what = maybeWhat(), L = maybeLeaders(list), t = maybeTotals(r);
+  if (!what || !L.def || !L.all) return '';
+  // the option by number when it's in the list, else by the policies that differ ("Bupa FLEXtras 4 Standard 50 instead")
+  const on = (x) => {
+    const k = keyOf(x), ix = list.findIndex((y) => keyOf(y) === k);
+    if (ix >= 0) return `Option #${ix + 1}`;
+    const diff = x.products.filter((p) => !r.products.some((q) => q.id === p.id));
+    return diff.length && diff.length <= 2 ? `${policiesLabel(diff)} instead` : 'another option';
+  };
+  const topD = rd(t.def, L.def.t) < 1, topA = rd(t.all, L.all.t) < 1;
+  if (r === list[0]) {
+    if (topD && topA) return `Cheapest with or without ${what}`;
+    const it = /^a /.test(what) ? 'it' : 'them';
+    const bits = [];
+    if (!topD) bits.push(`Without ${it}: ${on(L.def.r)} is ${fmt(rd(t.def, L.def.t))} cheaper.`);
+    if (!topA) bits.push(`With ${it}: ${on(L.all.r)} is ${fmt(rd(t.all, L.all.t))} cheaper.`);
+    return `Best balance, counting ${what} at half. ${bits.join(' ')}`;
+  }
+  const b0 = maybeTotals(list[0]);
+  if (topA && !topD) return `Cheapest of all with ${what} (${fmt(rd(b0.all, t.all))} less than Option #1)`;
+  if (topD && !topA) return `Cheapest of all without ${what} (${fmt(rd(b0.def, t.def))} less than Option #1)`;
+  return '';
+}
+// the saving as a range: without the maybes, and with them
+function maybeSaveRange(r) {
+  if (!anyMaybe() || !curNow || rankY1) return null;
+  const tn = maybeTotals(curNow), tr = maybeTotals(r);
+  const sD = rd(tn.def, tr.def), sA = rd(tn.all, tr.all);
+  if (Math.abs(sD - sA) < 1 || Math.min(sD, sA) < 1) return null;
+  const what = maybeWhat();
+  return { txt: `${fmt(Math.min(sD, sA))}–${fmt(Math.max(sD, sA))}`, sub: `${fmt(sA)} with ${what}, ${fmt(sD)} without` };
+}
+
 function paidSvcs(r) {
   return new Set((r.extras?.lines || []).filter((l) => l.benefit > 0.5 && l.id !== 'ps_mc').map((l) => svcShort(l.id)));
 }
@@ -10081,7 +10239,8 @@ function cardBadges(r) {
   // what's paid now; the year's total (what the ranking and the saving are on) sits under it, smaller
   const ix = list.indexOf(r), n = list.length.toLocaleString('en-AU');
   const rank = ix <= 0 ? (list.length === 1 ? 'The only option that fits' : `Lowest total cost of ${n} options`) : (() => { const d = rd(r.total, list[0].total); return `${d >= 1 ? `${fmt(d)} ${rankY1 ? 'more in Year 1' : 'a year more'} in total than Option #1` : d <= -1 ? `${fmt(-d)} less in total than Option #1` : 'The same total cost as Option #1'}`; })();
-  const tot = `<div class="cardtot"><span class="rankline">${rank}</span>${!curNow && yr1(r) ? `<span class="yr1">Year 1: ${fmt(yr1(r))} (waiting periods)</span>` : ''}${!curNow && yr2(r) != null && Math.abs(yr2(r) - r.total) >= 1 ? `<span class="yr2">From Year 2: ${fmt(yr2(r))} a year</span>` : ''}</div>`;
+  const mrl = maybeRankLine(r);
+  const tot = `<div class="cardtot"><span class="rankline">${rank}</span>${mrl ? `<span class="mbline">${mrl}</span>` : ''}${!curNow && yr1(r) ? `<span class="yr1">Year 1: ${fmt(yr1(r))} (waiting periods)</span>` : ''}${!curNow && yr2(r) != null && Math.abs(yr2(r) - r.total) >= 1 ? `<span class="yr2">From Year 2: ${fmt(yr2(r))} a year</span>` : ''}</div>`;
   // with existing cover, the saving leads and the total sits under it, smaller
   const sb = saveBadge(r);
   const top = (x) => `<div class="cardtop${sb ? ' savefirst' : ''}"><div class="badges">${x.join('')}</div>${monthHead(r)}${sb}${tot}</div>`;
@@ -10374,7 +10533,7 @@ const FACT_LABEL = { xval: 'Extras', first: 'Waiting periods', self: 'Compared w
 let mustShown = [];
 function mustCover() {
   if (S.want === 'H') return [];
-  return [...new Set(query(S.preferred).usage.filter((u) => u.count > 0 && (u.fee ?? CATALOGUE.find((c) => c.id === u.id)?.fee ?? 0) >= 1000).map((u) => u.id))];
+  return [...new Set(query(S.preferred).usage.filter((u) => u.count > 0 && !u.maybe && (u.fee ?? CATALOGUE.find((c) => c.id === u.id)?.fee ?? 0) >= 1000).map((u) => u.id))];
 }
 // Big-ticket services entered (a fee of $1,000+, e.g. braces): whether this option pays for them, and when.
 function bigItems() { return (lastList[0]?.extras?.lines || []).filter((l) => l.fee >= 1000).map((l) => l.id).filter((x, i, a) => a.indexOf(x) === i); }
