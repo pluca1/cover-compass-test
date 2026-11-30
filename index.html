@@ -777,8 +777,6 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 .cardtot { display: flex; flex-direction: column; gap: 2px; }
 .cardtot .nowlbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: none; }
 .cardtot .rankline { font-size: 11.5px; color: var(--muted); }
-.cardtot .gapln, .nowtot .gapln { display: block; font-size: 11.5px; color: var(--muted); }
-.cardtot .badyr, .nowtot .badyr { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 2px; }
 .cardtot .yr2, .savebadge .yr2 { display: block; font-size: 12px; font-weight: 600; color: var(--accent); margin-top: 2px; opacity: 1; }
 .rankon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 4px; padding: 8px 12px; border-radius: 10px; background: var(--gold-soft); color: var(--fg); font-size: 13px; }
 .rankon > span:first-child { flex: 1 1 260px; min-width: 0; }
@@ -1127,13 +1125,45 @@ details.hosp-list li > span:first-child { min-width: 0; overflow-wrap: break-wor
   details.hosp-list li .town { text-align: left; white-space: normal; }
 }
 
-/* existing cover: the saving is the headline, the total a quieter line under it */
-.cardtop.savefirst .savebadge { padding: 10px 12px; font-size: 15px; }
-.cardtop.savefirst .savebadge b { font-size: 30px; line-height: 1.1; }
-.cardtop.savefirst .savebadge span b { font-size: 16px; }
-.cardtop.savefirst .cardtot { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 0 6px; margin-top: 2px; }
-.cardtop.savefirst .cardtot .nowbig { font-size: 16px; }
-.cardtop.savefirst .cardtot-n { gap: 5px; }
+/* the monthly premium is the headline; the saving under it, then the year's total as a quieter line */
+.cardtop.savefirst .savebadge { padding: 8px 12px; font-size: 14px; }
+.cardtop.savefirst .savebadge b { font-size: 22px; line-height: 1.1; }
+.cardtop.savefirst .savebadge span b { font-size: 15px; }
+.mhead { display: flex; flex-direction: column; gap: 1px; }
+.mhead > .nowlbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
+.mrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.mfig { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.mbig { font-family: var(--font-display); font-size: 34px; line-height: 1.1; }
+.mnow { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.mnow b { font-weight: 700; }
+.mdn { color: var(--good); }
+.mup { color: var(--bad); }
+.mhint { font-size: 11.5px; color: var(--muted); }
+.cardtot { margin-top: 2px; }
+.cardtot .totln { font-size: 13px; }
+.cardtot .totln .nowlbl { font-size: 13px; font-weight: 500; }
+.cardtot .totln .nowbig { font-size: 15px; font-family: inherit; font-weight: 700; }
+.cardtot .totln .info { margin-left: 5px; }
+.cardcrit { display: flex; flex-direction: column; gap: 4px; }
+.cardcrit:empty { margin-top: -12px; }
+.cardcrit .pill { align-self: flex-start; }
+details.cardx > summary { font-size: 14px; padding: 8px 0 2px; border-top: 1px solid var(--line); }
+.cardxin { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.whymore { font-size: 13px; }
+.whymore .whyticks { margin: 4px 0 0; padding: 0; list-style: none; }
+.whymore .whyticks li { position: relative; padding-left: 16px; font-size: 13px; }
+.whymore .whyticks li::before { content: "\2713"; position: absolute; left: 0; color: var(--good); font-weight: 700; }
+.whymorebox:empty, .price > .whyline:empty { min-height: 0; }
+.cardxin > .whymorebox:empty { margin-top: -12px; }
+.whymore > b { font-size: 13px; }
+.thmonth { margin: 6px 0 4px; font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.thmonth .thm1 { display: block; white-space: nowrap; }
+.thmonth .thm1 > b { display: inline; font-family: var(--font-display); font-size: 20px; margin: 0; }
+.thmonth .thm1 > span { display: inline; }
+.thmonth .sm { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; }
+.nowbox .nowafter .nowmonth { display: block; margin-bottom: 2px; }
+.nowbox .nowafter .nowmonth .nowbig { font-size: 26px; }
+.nowbox .nowafter .nowmonth .nowfig { font-weight: 600; }
 
 /* options: each section's heading row on a tinted band (the band only, not the body) */
 /* a light green tint with a green edge and green text (lighter than a solid bar, still easy to scan) */
@@ -1389,13 +1419,6 @@ table.sbs td .hstack .pline .pv { font-size: 12.5px; }
   .nowbox .bigsave > div > b, .nowbox .bigsave .nw > b { font-size: 21px; }
 }
 .noticegroup > summary { cursor: pointer; font-weight: 700; }
-/* phones: compact cards after Option #1 (badges, saving, total, policies and why it's here), details on a tap */
-.cardmore { display: none; }
-@media (max-width: 640px) {
-  .card.compact .cardmore { display: block; width: 100%; margin: 4px 0 2px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 999px; background: var(--surface); color: var(--accent); font: inherit; font-weight: 600; font-size: 13.5px; cursor: pointer; }
-  .card.compact:not(.open) > .price, .card.compact:not(.open) > table.bd, .card.compact:not(.open) > .cardmid, .card.compact:not(.open) > details.more { display: none; }
-}
-@media print { .cardmore { display: none !important; } .card.compact > * { display: revert !important; } }
 table.rest .domtag { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 500; color: var(--muted); font-style: italic; }
 .noticegroup .ng-item { margin-top: 8px; }
 /* round 4 polish */
@@ -1814,15 +1837,6 @@ const STATE_AMBULANCE = {
   SA: { name: 'SA Ambulance Service cover', single: 106, family: 211 },
 };
 
-// Doctors' gaps on a hospital stay (estimated). Each admission bills several medical services (surgeon, anaesthetist,
-// assistant, pathology, imaging): APRA counts roughly 8 in-hospital medical services per hospital episode (about
-// 43 million medical services over 5.1 million episodes a year). Where a gap is charged it averages $271 per service
-// (APRA, March 2025 quarter, as reported by National Seniors Australia; $268 in June 2024, $266.50 in September 2024
-// per Money.com.au). Obstetrics: $804 average gap where one is charged (APRA data cited in Private Healthcare
-// Australia's submission on Medicare Safety Net Reform, November 2024); about 6 medical services for a birth
-// (obstetrician, anaesthetist, paediatrician, pathology). The share of services with a gap is each fund's own
-// published 'medical services with no gap' figure for the state (privatehealth.gov.au); 87.4% across the industry.
-const DOCTOR_GAP = { perService: 271, servicesPerStay: 8, birthPerService: 804, servicesPerBirth: 6 };
 
 // Fund track record levels (Hospital options) and "Only compare funds that meet these levels".
 // defaultOffset: where each slider starts, in points from the state's median (0 = the median; even numbers keep it on
@@ -2792,7 +2806,7 @@ function rank(products, q) {
         byFund[providerOf(p)].E.push({ p, prem, ex: evalExtras(p) });
       }
     }
-    const hCost = (a) => a.prem.net + a.hosp.excess + a.hosp.copay + (a.hosp.gaps || 0);
+    const hCost = (a) => a.prem.net + a.hosp.excess + a.hosp.copay;
     const eCost = (b) => b.prem.net + b.ex.outOfPocket;
     const pair = (a, b) => {
       const prem = sumPrem(a.prem, b.prem);
@@ -2936,20 +2950,11 @@ function hospitalCosts(p, q) {
   if (!stays) {
     const n = q.hospital?.admissions || 0;
     const stay = { who: q.hospital?.who, nights: q.hospital?.nights };
-    const out = { excess: expectedExcess(p, n, stay), copay: expectedCoPayment(p, n, stay) };
-    const gaps = doctorGaps(p, n ? [{ count: n }] : [], q.docGap);
-    return gaps ? { ...out, gaps } : out;
+    return { excess: expectedExcess(p, n, stay), copay: expectedCoPayment(p, n, stay) };
   }
-  const out = stayCosts(p, stays);
-  const gaps = doctorGaps(p, stays, q.docGap);
-  return gaps ? { ...out, gaps } : out;
+  return stayCosts(p, stays);
 }
 
-/**
- * Estimated doctors' gaps on the hospital stays entered: services per stay x the share of the fund's in-hospital
- * medical services that carry a gap x the average gap where one is charged (DOCTOR_GAP). docGap = { noGap: { [fundCode]:
- * share with no gap, 0-1 }, fallback } for the household's state; nothing without it. A birth uses the obstetric figures.
- */
 // Reliability weighting of a fund's state track-record figures (config TRACK_WEIGHT): how much of the fund's own state
 // figure to keep, from its national market share (%) and whether the state is its home state
 function fundWeight(share, home, K = 1.5) {
@@ -2972,18 +2977,6 @@ function historyFigure(vals, years = 3) {
   if (v.length === 2) return { v: Math.round(((v[0] + v[1]) / 2) * 10) / 10, how: 'mean', n: 2 };
   const s = [...v].sort((a, b) => a - b), m = s.length >> 1;
   return { v: s.length % 2 ? s[m] : Math.round(((s[m - 1] + s[m]) / 2) * 10) / 10, how: 'median', n: v.length };
-}
-function doctorGaps(p, stays, docGap) {
-  if (!docGap || !stays?.length || !(p.k === 'H' || p.k === 'C')) return 0;
-  const ng = docGap.noGap?.[p.f] ?? docGap.fallback;
-  if (ng == null || Number.isNaN(ng)) return 0;
-  let g = 0;
-  for (const s of stays) {
-    if (!s.count) continue;
-    const per = s.birth ? DOCTOR_GAP.servicesPerBirth * DOCTOR_GAP.birthPerService : DOCTOR_GAP.servicesPerStay * DOCTOR_GAP.perService;
-    g += s.count * per * Math.max(0, 1 - ng);
-  }
-  return round2(g);
 }
 
 /**
@@ -3031,7 +3024,7 @@ function addAmbulance(r, q) {
 
 function mk(products, prem, ex, hosp, parts = {}) {
   const extrasOOP = ex ? ex.outOfPocket : 0;
-  const excess = hosp ? hosp.excess + (hosp.copay || 0) + (hosp.gaps || 0) : 0;
+  const excess = hosp ? hosp.excess + (hosp.copay || 0) : 0;
   return {
     products,
     fund: products[0]?.f,
@@ -3158,7 +3151,6 @@ function combineSplit(a, b, needs, keepPersons = false) {
     hospital: {
       excess: round2((a.hospital?.excess || 0) + (b.hospital?.excess || 0)),
       copay: round2((a.hospital?.copay || 0) + (b.hospital?.copay || 0)),
-      ...((a.hospital?.gaps || 0) + (b.hospital?.gaps || 0) ? { gaps: round2((a.hospital?.gaps || 0) + (b.hospital?.gaps || 0)) } : {}),
       ...((a.hospital?.held || 0) + (b.hospital?.held || 0) ? { held: round2((a.hospital?.held || 0) + (b.hospital?.held || 0)) } : {}),
     },
     ambulance: round2((a.ambulance || 0) + (b.ambulance || 0)),
@@ -3580,8 +3572,6 @@ function initForm() {
     else if (k === 'mix') { S.mixFunds = true; if ($('mixFunds')) $('mixFunds').checked = true; }
     changed(true);
   });
-  // phones: cards after Option #1 open with the headline only; "Show details" opens the rest
-  document.addEventListener('click', (e) => { const b = e.target.closest('[data-cardmore]'); if (!b) return; const c = b.closest('.card'); const o = c.classList.toggle('open'); b.setAttribute('aria-expanded', String(o)); b.textContent = o ? 'Hide details' : 'Show details'; });
   $('xpresets').innerHTML = EXTRAS_PRESETS.filter((p) => !p.private).map((p) => `<button type="button" data-id="${p.id}" title="${esc(p.desc)}">${esc(p.label)}</button>`).join('');
   $('xpresets').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) applyExtrasPreset(b.dataset.id); });
   renderServices();
@@ -4276,8 +4266,6 @@ function query(preferred) {
   };
   const kc = keepCurrentBy();
   if (kc) { q.keepExtrasBy = kc.extrasBy; q.keepAmbBy = kc.ambBy; }
-  // hospital stays expected (planned stays, a birth): estimated doctors' gaps from each fund's no-gap record
-  if (S.want !== 'E' && (q.hospital?.stays || []).length) { const dg = docGapTable(); if (dg) q.docGap = dg; }
   // braces starting in a year or more aren't claimed in Year 1: a 12-month wait on them costs nothing
   if (bracesUsed() && bracesStart() === 'later') q.firstYearServed = [CATALOGUE.find((c) => c.id === 'd881')?.cat].filter(Boolean);
   return q;
@@ -4369,7 +4357,7 @@ const Y1_TRIGGER = 500;
 async function compute() {
   // the 'new glasses' what-if fits the person's age: single vision under 45, multifocals from 45
   { const sp = SCENARIOS.find((x) => x.id === 'specs'); if (sp) { const young = Number(S.ages?.[0]) < 45; sp.usage = young ? { o_sv: 1 } : { o_mf: 1 }; sp.desc = young ? 'A pair of single-vision glasses' : 'A pair of multifocal glasses'; } }
-  await statsReady; // each fund's track record feeds the estimated doctors' gaps on planned stays
+  await statsReady; // each fund's track record feeds the dots, filter and near-tie picks
   scenCache.clear(); // what-if extras depend on the usage and stays entered, not just the policy
   let data;
   try { data = await loadState(S.stateCode); } catch (e) {
@@ -5016,7 +5004,7 @@ function render(list, anyMap, netMap, data, current) {
   }
   // a planned birth that the current cover doesn't include: it isn't costed on that cover
   if (S.want !== 'E' && current?.r?.products.length && curBirthUncovered.length) {
-    parts.push(`<div class="notice">Your current cover doesn't include pregnancy for ${esc(whoWord(curBirthUncovered))}, so its cost here leaves the birth out: it wouldn't pay for a private birth (a public birth costs nothing). The options include the birth's excess and estimated doctors' gaps, so part of what they cost more is the cover for the birth itself.</div>`);
+    parts.push(`<div class="notice">Your current cover doesn't include pregnancy for ${esc(whoWord(curBirthUncovered))}, so its cost here leaves the birth out: it wouldn't pay for a private birth (a public birth costs nothing). The options include the birth's excess, so part of what they cost more is the cover for the birth itself.</div>`);
   }
   // braces already under way, or paid by the current policy: switching mid-treatment needs care
   if (bracesUsed()) {
@@ -5089,7 +5077,7 @@ function render(list, anyMap, netMap, data, current) {
       : 'No policy fits everything you asked for.';
     const curT = current ? current.r.total : null;
     const vsNow = (t) => (curT == null ? '' : curT - t >= 1 ? `, ${fmt(rd(curT, t))} a year less than you pay now` : t - curT >= 1 ? `, ${fmt(rd(t, curT))} a year more than you pay now` : ', about what you pay now');
-    const nowLn = current && current.r.products.length ? `<p>Your yearly cost with your existing cover: <b>${fmt(curT)}</b>.</p>` : '';
+    const nowLn = current && current.r.products.length ? `<p>Your existing cover: <b>${fmt(monthPrem(current.r))}</b> a month in premiums after rebate, and <b>${fmt(curT)}</b> a year in total with your services.</p>` : '';
     const fx = emptyFixes?.length
       ? `<p><b>Each of these on its own brings options back:</b></p><ul class="emptyfix">${emptyFixes.map((f) => `<li><button type="button" class="linkbtn" data-emptyfix="${f.key}">${esc(f.label)}</button>: from <b>${fmt(f.r.total)}</b> a year${vsNow(f.r.total)}</li>`).join('')}</ul>`
       : recFilterOn() ? '<p>Lower a slider under <b>Hospital: Fund track record</b>, or <button type="button" class="linkbtn" data-recfilteroff>show every fund</button>.</p>' : '<p>Try a lower hospital tier, a higher excess, or fewer must-cover categories.</p>';
@@ -5190,12 +5178,12 @@ function render(list, anyMap, netMap, data, current) {
         if (y2Top != null && own - y2Top >= 1) out.push(`From Year 2, a different option is cheapest: ${c.total - y2Top >= 1 ? `it saves ${fmt(rd(c.total, y2Top))} a year` : `it costs ${fmt(rd(y2Top, c.total))} a year more`}, but costs more in Year 1. Choose “From Year 2” below to see it.`);
         return out.length ? `<span class="sm bsnote">${out.join(' ')}</span>` : '';
       })() : ''}${yh ? yh.tiles : ''}</div>${saveMeter(save, baseNow, yh ? (yh.treat ? ' a year over the treatment' : rankY1 ? ' in Year 1' : ' from Year 2') : '')}</div>` : `${!np0 && noHospNow() ? `<div class="bigsave same costs"><div>Your current cover has no hospital cover <span>${list[0].total - c.total >= 1 ? `Adding it costs ${fmt(rd(list[0].total, c.total))} a year more than you pay now with Option #1, the cheapest way to add it.${recRiseTxt(list[0], c)}` : 'Option #1 adds it for about what you pay now.'}</span></div></div>` : !np0 && curMissNow.length ? `<div class="bigsave same costs"><div>Your current cover doesn't include ${esc(catsSummary(curMissNow, true))}${(() => { const r = curMissNow.filter((c) => currentHospitals().some((x) => x.p.h.cats[c] === 'R')); return r.length ? `; ${r.length === curMissNow.length ? 'it covers them' : `it covers ${listCats(r.map((c) => (c === 'HospitalPsychiatric' ? 'psychiatric care' : (HOSPITAL_CATS[c] || c).toLowerCase())))}`} only in a public hospital` : ''; })()} <span>${list[0].total - c.total >= 1 ? `Option #1 is the cheapest that does${xsFail() ? ' and keeps to your excess limit' : ''}, ${fmt(rd(list[0].total, c.total))} a year more than you pay now.${recRiseTxt(list[0], c)}` : 'Option #1 is the cheapest that does.'}</span></div></div>` : np0 ? `<div class="bigsave same costs"><div>Covering ${np0.ni === 1 ? 'your partner' : 'you'}${c.parts.kidsNew && hasKids() ? ` and your ${S.kids === 1 ? 'child' : 'children'}` : ''} ${list[0].total - c.total >= 1 ? 'costs more than you pay now' : 'costs about the same as you pay now'} <span>${list[0].total - c.total >= 1 ? `${fmt(rd(list[0].total, c.total))} a year more with Option #1, the cheapest way to do it` : 'Option #1 is the cheapest way to do it'}${np0.yourSave >= 1 ? `, even after saving ${fmt(np0.yourSave)} on your own cover` : ''}.${list[0].total - c.total >= 1 ? recRiseTxt(list[0], c) : ''}</span></div></div>` : (rankY1 && !netCoverCase() ? `<div class="bigsave same costs"><div>In Year 1, staying as you are costs least <span>Waiting periods mean a new policy would pay little for the services you entered this year. ${yr2(list[0]) != null && c.total - yr2(list[0]) >= 1 ? `From Year 2, Option #1 would save ${fmt(c.total - yr2(list[0]))} a year.` : ''}</span></div></div>` : !c.products.length && S.want !== 'E' ? `<div class="bigsave same"><div>Cover for a net ${fmt(rd(list[0].total, c.total))} ${rankY1 ? 'in Year 1' : rankTreat && list[0].treat ? 'a year over the 2-year braces treatment' : 'a year'} <span class="sm bsnote">${netCoverWhy(c, list[0])}</span></div></div>` : !c.products.length ? `<div class="bigsave same costs"><div>For what you use, going without cover costs less <span>Option #1 is ${fmt(rd(list[0].total, c.total))} a year more than paying for your services yourself${c.mls ? ` (and the ${fmt(c.mls)} surcharge)` : ''}. ${S.want !== 'E' ? `Hospital cover can still be worth it: it pays for an unexpected hospital stay, and ${adultAges().every((a) => Number(a) > 0 && Number(a) <= 31) ? 'taking it out before the 1 July after you turn 31 avoids a lifetime loading' : 'every year without it adds 2% to the Lifetime Health Cover loading you’d pay later (up to 70%)'}.` : 'Extras pay off only if you use more services.'}</span></div></div>` : `${curFails().length ? `<div class="bigsave same costs"><div>Your current cover doesn't meet what you asked for <span>It has ${esc(curFails().join(' and '))}. ${list[0].total - c.total >= 1 ? `Option #1 is the cheapest that does, ${fmt(rd(list[0].total, c.total))} a year more than you pay now.${recRiseTxt(list[0], c)}` : 'Option #1 is the cheapest that does.'}</span></div></div>` : (recHideNow ? `<div class="bigsave same"><div>With your track record levels, nothing costs less than your cover <span>${hideTxt}</span></div></div>` : `<div class="bigsave same"><div>You're already on the best deal for what you use</div>${saveMeter(0, baseNow)}</div>`)}`)}`}
-      <div class="nowhead nowafter"><div class="nowtot"><span class="nowlbl">Your yearly cost ${c.products.length ? 'with your existing' : 'with no'}</span> <span class="nowfig"><span class="nowlbl">cover</span> <b class="nowbig">${fmt(c.total)}</b>${outlayInfo(c, true)}</span>${gapsOf(c) >= 1 ? `<span class="gapln">incl. about ${fmt(gapsOf(c))} estimated doctors' gaps ${gapInfo()}</span>` : ''}${badYearLine(c)}</div></div>
+      <div class="nowhead nowafter">${c.products.length ? `<div class="nowmonth"><span class="nowlbl">Your existing cover:</span> <span class="nowfig"><b class="nowbig">${fmt(monthPrem(c))}</b> a month</span> <span class="nowlbl">in premiums after rebate</span></div>` : ''}<div class="nowtot"><span class="nowlbl">${c.products.length ? `${esc(totalLabel(c, true))} on your existing cover:` : 'Total a year with no cover:'}</span> <span class="nowfig"><b class="nowbig">${fmt(c.total)}</b>${outlayInfo(c, true)}</span></div></div>
       ${c.products.length && curStayGap().length && (c.hospital?.excess || 0) >= 1 ? `<p class="nowsave sm"><span class="t-cost">This counts only the ${fmt(c.hospital.excess)} excess for ${stayWord(curStayGap())}, but your existing cover doesn't pay for ${curStayGap().length > 1 || (S.hospUse?.[curStayGap()[0]]?.stays || 0) > 1 ? 'them' : 'it'}: you'd pay the hospital bill yourself or be treated as a public patient.</span></p>` : ''}
       <p class="nowsave">${!c.products.length || np0 || curMissNow.length || curFails().length || c.products.some((p) => p.closed || p.corp || p.restricted) ? '' : (pos <= 1 ? (recHideNow ? 'Among funds that meet your track record levels, nothing costs less for what you use.' : 'Nothing costs less for what you use.') : (() => { const n = pos - 1, m = list.length, like = S.keep?.some(Boolean) || keepPending(), noun = like ? 'options with cover at least as good as yours' : 'options'; return n >= m ? (m === 1 ? `The only ${like ? 'option with cover at least as good as yours' : 'option'} costs less for what you use.` : `All ${m.toLocaleString('en-AU')} ${noun} cost less for what you use.`) : `${n.toLocaleString('en-AU')} of ${m.toLocaleString('en-AU')} ${noun} ${n === 1 ? 'costs' : 'cost'} less for what you use.`; })())}${likeForLike(c, list)}</p>
     </section>`);
   }
-  const rowsShown = { amb2: top.some((r) => r.ambAddOn), excess: top.some((r) => r.hospital?.excess || r.hospital?.copay), gaps: top.some((r) => gapsOf(r) >= 0.5), amb: top.some((r) => r.ambulance || r.ambAddOn), mls: top.some((r) => r.mls), baby: top.some((r) => r.babyUpgrade) };
+  const rowsShown = { amb2: top.some((r) => r.ambAddOn), excess: top.some((r) => r.hospital?.excess || r.hospital?.copay), amb: top.some((r) => r.ambulance || r.ambAddOn), mls: top.some((r) => r.mls), baby: top.some((r) => r.babyUpgrade) };
   factKeys = null;
   {
     const order = ['pref', 'xval', 'big', 'first', 'self'];
@@ -5228,7 +5216,7 @@ function render(list, anyMap, netMap, data, current) {
   const onlyOne = top.length === 1 ? `<aside class="onlyone"><h3>Why only one option?</h3>${recFilterOn() && recFilterCount && recFilterCount.n < recFilterCount.m ? `<p>Your track record levels leave out ${recFilterCount.m - recFilterCount.n} of ${recFilterCount.m} funds${recFilterCost ? `, including a cheaper option (${esc(recFilterCost.fund)}, ${fmt(rd(list[0].total, recFilterCost.r.total))} a year less)` : ''}. Among the funds left in:</p>` : ''}<p>No other option adds anything that matters for what you entered at a price worth paying${list.length > 1 && !nearSkipped.includes(list[1]) ? `: Option #2 costs ${fmt(Math.max(1, rd(list[1].total, list[0].total)))} a year more` : ''}.</p>${nearSkipped.length ? `<p>${nearNote()}</p>` : ''}${list.length > 1 ? '<p>Every option is in <b>More health fund options</b> below: tick any to add it to the comparison.</p>' : ''}</aside>` : '';
   parts.push(`<div class="top3 n${top.length}">${top.map((r, i) => card(r, i, anyMap, netMap, rowsShown)).join('')}${onlyOne}</div>`);
   if (list.length) parts.push(insightsPanel(list, current?.r || null, netMap));
-  if (S.want !== 'E') parts.push(`<p class="hint gapnote">${q.hospital?.stays?.length ? `Totals include premiums, excess and co-payments, and an estimate of doctors' gap fees for ${esc(gapWhat())} (what a surgeon or anaesthetist charges above what Medicare and the fund pay), from each fund's no-gap record in ${esc(S.stateCode)}.` : `Totals include premiums, excess and co-payments. With no hospital stay or birth entered, doctors' gap fees in hospital (what a surgeon or anaesthetist charges above what Medicare and the fund pay) aren't in them.`} Funds' gap-cover schemes often reduce these to little or nothing at agreement hospitals, so ask your doctors.</p>`);
+  if (S.want !== 'E') parts.push(`<p class="hint gapnote">Totals include premiums, excess and co-payments, but not doctors' gap fees in hospital (what a surgeon or anaesthetist charges above what Medicare and the fund pay). Funds' gap-cover schemes often reduce these to little or nothing at agreement hospitals, so ask your doctors.</p>`);
   if (Array.isArray(S.pick) && S.pick.length > 3) S.pick = S.pick.slice(-3);
   const pickSet = new Set(effPick());
   const picked = list.filter((r) => pickSet.has(keyOf(r)));
@@ -5614,63 +5602,6 @@ function recLevelsTxt(html = true) {
   return parts.length ? parts.join(' and ') : 'have published figures';
 }
 let recFilterCost = null; // TRACK_FILTER.showCost: { r, fund, x } the cheapest option the filter leaves out, when cheaper
-// Each fund's share of in-hospital medical services with no gap in this state (0-1), for the estimated doctors' gaps on
-// planned stays; funds without published figures use the industry result. null until the figures have loaded.
-function docGapTable() {
-  if (!fundStats?.funds) return null;
-  const ind = fundStats.industry?.byState || {};
-  const fb = ind[S.stateCode]?.nogap ?? ind.AUS?.nogap;
-  const noGap = {};
-  for (const code of Object.keys(fundStats.funds)) { const x = fundRecord(code); if (x?.s?.nogap != null) noGap[code] = x.s.nogap / 100; }
-  return { noGap, fallback: fb != null ? fb / 100 : undefined };
-}
-// the no-gap share used for an option's hospital fund (per policy on separate policies), for the sentences
-const noGapOf = (p) => { const x = fundRecord(p.f); const ind = fundStats?.industry?.byState || {}; return x?.s?.nogap ?? ind[S.stateCode]?.nogap ?? ind.AUS?.nogap; };
-const gapsOf = (r) => r?.hospital?.gaps || 0;
-// A bad year: what an option would cost if, on top of what you entered, you had a 2-night hospital stay, a root canal and
-// crown, and a back injury (the what-ifs, for you), using the same costing as the what-if chips. Shown on each card; the
-// ranking stays on the year entered. null when none of them applies.
-const BAD_YEAR = ['hosp', 'teeth', 'back'];
-function badYear(r) {
-  if (!r) return null;
-  const on = new Set(S.scen || []);
-  let add = 0, any = false;
-  for (const id of BAD_YEAR) {
-    if (on.has(id)) continue;
-    const sc = SCENARIOS.find((x) => x.id === id);
-    if (!sc || (sc.stay && S.want === 'E') || (sc.usage && S.want === 'H')) continue;
-    const e = scenExtra(r, sc);
-    if (e == null) continue;
-    add += e; any = true;
-  }
-  return any ? r.total + add : null;
-}
-// the bad year's hospital stay on a policy that fully covers nothing (accident-only): it isn't priced, so say so
-function badStayUncovered(r) {
-  if (!r || S.want === 'E' || (S.scen || []).some((id) => SCENARIOS.find((x) => x.id === id)?.stay)) return false;
-  if (!BAD_YEAR.some((id) => SCENARIOS.find((x) => x.id === id)?.stay)) return false;
-  const hp = (r.split ? r.split[0] : r).products?.find((x) => x.h);
-  return !!hp && !coversAnyFully(hp);
-}
-// the "In a bad year" line: the figure, plus a stay this policy doesn't pay for (not priced: no hospital bill model)
-function badYearLine(r, cls = 'badyr') {
-  const b = badYear(r), u = badStayUncovered(r);
-  if (!(b != null && b >= r.total + 1) && !u) return '';
-  const fig = b != null && b >= r.total + 1 ? fmt(b) : fmt(r.total);
-  return `<span class="${cls}">In a bad year: ${fig}${u ? ' plus the hospital stay, which this policy doesn\'t cover (you\'d be a public patient or pay the hospital yourself)' : ''} ${badYearInfo()}</span>`;
-}
-function badYearInfo() {
-  const parts = [S.want !== 'E' && 'a 2-night hospital stay (its excess, any co-payment and estimated doctors\' gaps)', S.want !== 'H' && 'a root canal and crown', S.want !== 'H' && 'a back injury (physio and remedial massage)'].filter(Boolean);
-  return `<span class="info" tabindex="0" role="button" aria-label="About the bad year">i<span class="tip" role="tooltip">What the year would cost if, on top of what you entered, you had ${esc(listCats(parts, 9))}. It shows how well each option holds up when things go wrong; the options are still ranked on the year you entered. A policy that pays for accidents only shows no hospital part here.</span></span>`;
-}
-// when much of a cost difference is estimated doctors' gaps (a weaker fund's no-gap record), say so, so a premium a few
-// dollars dearer isn't read as hundreds a year for the cover it adds
-function gapPart(r, base) {
-  if (!r || !base) return '';
-  const d = rd(r.total, base.total), g = gapsOf(r) - gapsOf(base);
-  if (d < 1 || g < 20 || g < 0.25 * d) return '';
-  return g >= d - 1 ? ", all of it estimated doctors' gaps" : `, of which ${fmt(g)} is estimated doctors' gaps`;
-}
 // How far an option's fund(s) sit above the state's industry result, in percentage points: hospital charges covered
 // plus no-gap medical services (extras paid back, for extras only). With two funds the weaker one counts. 0 without figures.
 // the one baseline for a fund's record: the median of joinable funds' usual figures in the state (the industry result
@@ -5732,24 +5663,6 @@ const recRiseTxt = (top, cur) => (recFilterOn() && recFilterCost && top && cur &
   : '');
 // the years behind a fund's usual figure: '2019-20, 2020-21 and 2024-25'
 const histYears = (h) => listCats((h?.years || []).map((x) => (x.y === 'latest' ? (fundHist?.latest || 'this year') : x.y)), 9);
-// 'Bupa pays no gap on 87% of medical services in WA' (each hospital fund on separate policies)
-function gapSource(r) {
-  // on separate policies, only the policy that carries the stay or birth
-  const prods = r.split ? r.split.filter((x) => (x.hospital?.gaps || 0) >= 0.5).flatMap((x) => x.products) : (r.products || []);
-  const hs = [...new Map(prods.filter((p) => p.k === 'H' || p.k === 'C').map((p) => [p.f, p])).values()];
-  if (!hs.length) return '';
-  const where = (p) => (fundRecord(p.f)?.aus ? 'Australia-wide' : `in ${S.stateCode}`);
-  return hs.map((p) => { const v = noGapOf(p); const x = fundRecord(p.f); return v == null ? '' : `${esc(provName(p))} pays no gap on ${Math.round(v)}% of medical services ${where(p)}${x ? (x.blend?.hist?.nogap ? `, its usual figure over ${histYears(x.blend.hist.nogap)}${x.blend.hist.nogap.cur != null && Math.abs(x.blend.hist.nogap.cur - x.blend.hist.nogap.v) >= TRACK_HIST.noteDiff ? ` (${Math.round(x.blend.hist.nogap.cur)}% this year)` : ''}` : x.blend?.small ? `, blended with its national record (few members in ${esc(S.stateCode)})` : '') : ', the industry figure'}`; }).filter(Boolean).join('; ');
-}
-// what the gaps are for: 'your planned stay', 'the birth', or both
-function gapWhat() {
-  const anyStay = Object.entries(S.hospUse || {}).some(([k, u]) => u.stays > 0 && Number(k) < people().length);
-  const birth = [0, 1].some((i) => i < adultsCount() && plansPregnancy(i));
-  return [anyStay && stayWord(), birth && 'the birth'].filter(Boolean).join(' and ') || 'your planned stay';
-}
-function gapInfo() {
-  return `<span class="info" tabindex="0" role="button" aria-label="About estimated doctors' gaps">i<span class="tip" role="tooltip">An estimate of what the doctors (surgeon, anaesthetist and others) may charge above what Medicare and the fund pay, for the hospital stays you entered and any planned birth. It uses each fund's published share of in-hospital medical services with no gap in your state, about ${DOCTOR_GAP.servicesPerStay} medical services per stay (${DOCTOR_GAP.servicesPerBirth} for a birth), and the average gap where one is charged: ${fmt(DOCTOR_GAP.perService)} a service, ${fmt(DOCTOR_GAP.birthPerService)} in obstetrics (APRA statistics). Your doctors' actual fees decide the real figure: ask whether they use the fund's gap scheme.</span></span>`;
-}
 // 2 points either side of the industry result counts as above / below it
 const recTone = (v, avg, lowGood = false) => (v == null || avg == null ? '' : (lowGood ? avg - v : v - avg) >= 2 ? 'up' : (lowGood ? v - avg : avg - v) >= 2 ? 'dn' : '');
 const pc1 = (v) => (v == null ? '–' : `${Number(v).toFixed(1)}%`);
@@ -5767,7 +5680,7 @@ function recFilterInfo() {
 }
 function recInfo() {
   const asOf = fundStats?.asOf ? new Date(fundStats.asOf).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }) : '';
-  return `<span class="info" tabindex="0" role="button" aria-label="About the fund's track record">i<span class="tip" role="tooltip">Across all the fund's members in your state, its usual figures: the median of the last three years published (so one odd year either way doesn't decide it): the share of hospital charges the fund covered, and the share of in-hospital medical services (surgeons, anaesthetists and other doctors) with no gap to pay. Green is 2 points or more above the median of all funds in your state (or above the levels you set, while only funds meeting them are compared), amber 2 or more below (complaints: fewer or more than the fund's share of members by a quarter); hover a dot for the figures. They reflect each fund's agreements with hospitals and doctors and its mix of members, not your policy. Brands the regulator reports with their insurer (ahm with Medibank, GU Health with nib, see-u with HBF, RT Health with HCF) share its figures. A fund with only this year's figures published: a small fund outside its home state leans on its national record (adjusted for how the state differs). They aren't in the prices, except that the no-gap share sets the estimated doctors' gaps on any planned stay or birth, and between options a few dollars apart the better record is preferred. Sources: the Private Health Insurance Ombudsman's State of the Health Funds reports (past years) and privatehealth.gov.au${asOf ? ` (${asOf})` : ''}.</span></span>`;
+  return `<span class="info" tabindex="0" role="button" aria-label="About the fund's track record">i<span class="tip" role="tooltip">Across all the fund's members in your state, its usual figures: the median of the last three years published (so one odd year either way doesn't decide it): the share of hospital charges the fund covered, and the share of in-hospital medical services (surgeons, anaesthetists and other doctors) with no gap to pay. Green is 2 points or more above the median of all funds in your state (or above the levels you set, while only funds meeting them are compared), amber 2 or more below (complaints: fewer or more than the fund's share of members by a quarter); hover a dot for the figures. They reflect each fund's agreements with hospitals and doctors and its mix of members, not your policy. Brands the regulator reports with their insurer (ahm with Medibank, GU Health with nib, see-u with HBF, RT Health with HCF) share its figures. A fund with only this year's figures published: a small fund outside its home state leans on its national record (adjusted for how the state differs). They aren't in the prices or totals; between options a few dollars apart the better record is preferred. Sources: the Private Health Insurance Ombudsman's State of the Health Funds reports (past years) and privatehealth.gov.au${asOf ? ` (${asOf})` : ''}.</span></span>`;
 }
 // The scorecard: three dots per fund, coloured against the state's industry result (2 points either side; complaints
 // against the fund's share of members, 25% either side): hospital bills covered, no-gap doctors, complaints. Extras
@@ -6039,21 +5952,37 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
     ex && ex.lines.length ? `<tr><td colspan="2">${contribDetails(ex, 'cost', 'Cost of your services', fmt(ex.totalFees), 'card-cost')}</td></tr>` : '',
     ex && ex.lines.length ? `<tr><td colspan="2">${contribDetails(ex, 'back', 'Paid back by the fund', '−' + fmt(ex.totalBenefit), 'card-back', r.products.find((x) => x.k !== 'H'))}</td></tr>` : '',
     rowsShown.excess || r.hospital?.excess || r.hospital?.copay ? `<tr><td>Hospital excess${r.hospital?.copay ? ' and co-payments' : ''}${excessWaivedNote(r, true)}</td><td>${fmt((r.hospital?.excess || 0) + (r.hospital?.copay || 0))}</td></tr>` : '',
-    rowsShown.gaps || gapsOf(r) >= 0.5 ? `<tr><td>Doctors' gaps (estimated)${gapInfo()}<span class="hint">${gapSource(r)}</span></td><td>${fmt(gapsOf(r))}</td></tr>` : '',
     rowsShown.amb || r.ambulance || r.ambAddOn ? `<tr><td>Ambulance${r.ambAddOn ? `<span class="hint">${r.ambAddOn.p.stateScheme ? '' : 'stand-alone policy: '}${esc(ambName(r.ambAddOn.p))}</span>` : r.ambulance ? ' (not covered)' : ''}</td><td>${r.ambAddOn ? fmt(r.ambAddOn.net) : r.ambulance ? fmt(r.ambulance) : 'Covered'}</td></tr>` : '',
     rowsShown.baby || r.babyUpgrade ? `<tr><td>Change of cover for the baby<span class="hint">${r.babyMonths ? `${r.babyMonths} month${r.babyMonths === 1 ? '' : 's'} on cover that includes the baby` : 'already includes children'}</span></td><td>${fmt(r.babyUpgrade || 0)}</td></tr>` : '',
     r.kidsCost ? `<tr><td>Children's services<span class="hint">not covered by this policy, paid in full</span></td><td>${fmt(r.kidsCost)}</td></tr>` : '',
     rowsShown.mls || r.mls ? `<tr><td>Medicare levy surcharge<span class="hint">${r.mlsXs ? `excess over ${fmt(r.mlsXs)}${r.mlsEst ? ', est.' : ''}` : r.mlsEst ? "partner without hospital cover, est." : "no hospital cover"}</span></td><td>${fmt(r.mls || 0)}</td></tr>` : '',
-    `<tr class="tot"><td>Total you pay in a year</td><td>${fmt(r.total)}</td></tr>`,
+    `<tr class="tot"><td>${esc(totalLabel(r))}</td><td>${fmt(r.total)}</td></tr>`,
   ].join('');
   const vsSelf = vsSelfOf(r);
+  const cb = cardBadges(r);
+  // on the card: badges, the monthly premium against now, the saving, the policies, one short reason and the
+  // red warnings; everything else under "More details" (the same rows on every card, so they stay level)
+  const isCrit = (x) => /class="pnote cost"|class="pill warn"/.test(x);
+  const crit = [...lab.waive, ...lab.other].filter(isCrit);
+  lab.waive = lab.waive.filter((x) => !isCrit(x));
+  lab.other = lab.other.filter((x) => !isCrit(x));
+  // hospital cover held now that this option drops: one short line on the card (the list is under More details)
+  if (S.want !== 'E' && currentHospitals().length && !isCurrentCover(r) && !crit.some((x) => /⚠ Drops|⚠ No /.test(x))) {
+    const d = coverDrops(r).filter((c) => HOSPITAL_CATS[c]);
+    if (d.length) crit.push(`<span class="pnote cost">⚠ Less hospital cover than you have now: ${esc(listCats(d.map((c) => HOSPITAL_CATS[c]), 2))}</span>`);
+  }
+  // no badge reason: "Why it stands out" takes its place (two ticks at most); with one, the ticks go under More details
+  const why = cb.hasWhy ? cb.why : `<div class="cardwhy">${(() => { const w = whyLine(r, topNow, 2); return w ? `<div class="whyline">${w}</div>` : ''; })()}</div>`;
+  const wlMore = cb.hasWhy ? whyLine(r, topNow) : '';
   return `<article class="panel card ${i === 0 ? 'first' : 'compact'}">
-    ${cardBadges(r).top}
+    ${cb.top}
     <div class="head"><div><div class="fund">${r.split ? 'Separate policies for each of you' : r.mixed ? 'Hospital and extras · 2 funds' : r.products.length > 1 ? 'Hospital and extras · 1 fund' : 'One policy'}${ambFundTag(r)}</div>${r.split ? splitBlocks(r) : oneBlock(r)}</div></div>
-    ${cardBadges(r).why}
-    ${i ? '<button type="button" class="cardmore" data-cardmore aria-expanded="false">Show details</button>' : ''}
+    ${why}
+    <div class="cardcrit">${crit.join('')}</div>
+    <details class="more cardx" data-row="card-x"><summary>More details</summary><div class="cardxin">
+    <div class="whymorebox">${cb.whyMore || ''}</div>
     <div class="price">
-    <div class="whyline">${whyLine(r, topNow)}</div>
+    <div class="whyline">${wlMore}</div>
     ${cardFacts(r, other, vsSelf)}</div>
     <table class="bd">${rows}</table>
     <div class="cardmid">
@@ -6062,6 +5991,7 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
     </div>
     ${waitDetails(r)}
     ${hp ? `<details class="more" data-row="card-hosp"><summary>Hospital cover details</summary>${hospDetails(hp)}</details>` : ''}
+    </div></details>
     ${pickBox(r)}
   </article>`;
 }
@@ -6132,8 +6062,8 @@ function footer() {
   const d = meta?.extractDate || '';
   $('footer').innerHTML = `
     <div><b>Data:</b> premiums, limits and published benefits from the Australian Government's PrivateHealth.gov.au data (extract ${esc(d)}, CC BY 3.0 AU), every policy open to new members from the ${Object.entries(meta?.funds || {}).filter(([f, m]) => m.type === 'Open' && !CORPORATE_ONLY.includes(f)).length || 25} funds anyone can join, including their partner brands. Funds limited to members of a group (${esc((meta?.excludedRestricted || []).join(', ') || 'e.g. Defence Health, Police Health, Teachers Health')}), corporate-only funds and policies (e.g. GU Health) and overseas-visitor cover are left out of the rankings; corporate and members-only policies can still be picked as your existing cover.</div>
-    <div><b>How it works:</b> every policy open to new members in your state is priced for your household: premiums after your government rebate (and any age-based discount or Lifetime Health Cover loading), plus what you'd still pay yourself for the services you entered after what each policy pays back, any hospital excess and estimated doctors' gaps for planned stays or a birth, and the Medicare levy surcharge if you'd go without hospital cover. Waiting periods are applied in Year 1. Options are ranked on that yearly total, for your usage, not an average member's.</div>
-    <div><b>Fund track record:</b> each fund's share of hospital charges covered and of in-hospital medical services with no gap, by state (the median of each fund's last three published years${fundHist?.years ? `: ${esc(Object.entries(fundHist.years).filter(([, y]) => y.scope === 'state').map(([y]) => y).slice(-3).join(', '))}` : ''}), with its Ombudsman complaints, member retention, benefits paid and running costs, from the Private Health Insurance Ombudsman's State of the Health Funds reports and privatehealth.gov.au${fundStats?.asOf ? ` (retrieved ${esc(new Date(fundStats.asOf).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }))})` : ''}. They describe all the fund's members, not your policy. They don't change premiums; the no-gap share sets the estimated doctors' gaps on any planned stay or birth you enter (about ${DOCTOR_GAP.servicesPerStay} medical services a stay, ${DOCTOR_GAP.servicesPerBirth} for a birth, at APRA's average gap of ${fmt(DOCTOR_GAP.perService)} a service where one is charged, ${fmt(DOCTOR_GAP.birthPerService)} in obstetrics), and between options within about $150 a year the one whose fund has the clearly better record is picked.</div>
+    <div><b>How it works:</b> every policy open to new members in your state is priced for your household: premiums after your government rebate (and any age-based discount or Lifetime Health Cover loading), plus what you'd still pay yourself for the services you entered after what each policy pays back, any hospital excess and co-payments for planned stays or a birth, and the Medicare levy surcharge if you'd go without hospital cover. Waiting periods are applied in Year 1. Options are ranked on that yearly total, for your usage, not an average member's.</div>
+    <div><b>Fund track record:</b> each fund's share of hospital charges covered and of in-hospital medical services with no gap, by state (the median of each fund's last three published years${fundHist?.years ? `: ${esc(Object.entries(fundHist.years).filter(([, y]) => y.scope === 'state').map(([y]) => y).slice(-3).join(', '))}` : ''}), with its Ombudsman complaints, member retention, benefits paid and running costs, from the Private Health Insurance Ombudsman's State of the Health Funds reports and privatehealth.gov.au${fundStats?.asOf ? ` (retrieved ${esc(new Date(fundStats.asOf).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }))})` : ''}. They describe all the fund's members, not your policy. They don't change premiums or the totals; between options within about $150 a year the one whose fund has the clearly better record is picked.</div>
     <div><b>How it's funded:</b> Cover Compass is an independent tool. It isn't paid by health funds, earns no commission and has no sponsored or paid placements: no fund can pay to be ranked higher. There's no account, and no one will phone or email you; your answers stay in your browser (or in a link you choose to share).</div>
     <div><b>Rebate:</b> rebate percentages for ${esc(REBATE.ratesPeriod)}; income thresholds for ${esc(REBATE.thresholdsYear)}. The rebate is applied after any age-based discount and isn't paid on the LHC loading.</div>
     <div><b>Not included:</b> doctors' gap fees for hospital treatment (specialist, surgeon and anaesthetist charges above the Medicare and fund benefit). These depend on your doctors and whether they use the fund's gap-cover scheme.</div>
@@ -6237,7 +6167,7 @@ function whatIfStays() {
   return (S.scen || []).reduce((t, id) => t + (SCENARIOS.find((x) => x.id === id)?.stay?.count || 0), 0);
 }
 // The current cover's query: a planned birth for someone whose current hospital policy doesn't cover pregnancy isn't
-// costed on it (it wouldn't pay: no excess or doctors' gaps as if it did). Who that is goes in curBirthUncovered.
+// costed on it (it wouldn't pay: no excess as if it did). Who that is goes in curBirthUncovered.
 let curBirthUncovered = [];
 function curStaysQ(q) {
   const stays = q.hospital?.stays;
@@ -6451,7 +6381,6 @@ function sideBySide(cur, top, q, list = top, picked = false) {
     rows.push(row('Expected excess', (r) => `${fmt(r.hospital?.excess || 0)}${excessWaivedNote(r)}`, 'num'));
     if (allR.some((r) => r.hospital?.copay)) rows.push(row('Co-payments', (r) => fmt(r.hospital?.copay || 0), 'num'));
   }
-  if (q.want !== 'E' && allR.some((r) => gapsOf(r) >= 0.5)) rows.push(row(`Doctors' gaps (estimated)${gapInfo()}<span class="sm">from each fund's no-gap record</span>`, (r) => (r.products?.length ? `${fmt(gapsOf(r))}<span class="sm">${(() => { const ps = r.split ? r.split.filter((x) => (x.hospital?.gaps || 0) >= 0.5).flatMap((x) => x.products) : r.products; const v = ps.filter((p) => p.k === 'H' || p.k === 'C').map(noGapOf).filter((x) => x != null); return v.length ? `${v.map((x) => `${Math.round(x)}%`).join(' / ')} no gap` : ''; })()}</span>` : '<span class="no">Public patient: no gaps</span>'), 'num'));
   if (allR.some((r) => r.kidsCost)) rows.push(row("Children's services<span class=\"sm\">not covered by a single/couple policy</span>", (r) => fmt(r.kidsCost || 0), 'num'));
   if (allR.some((r) => r.babyUpgrade)) rows.push(row('Change of cover for the baby<span class="sm">extra premium this year</span>', (r) => fmt(r.babyUpgrade || 0), 'num'));
   if (allR.some((r) => r.mls)) rows.push(row(`Medicare levy surcharge<span class="sm">${allR.some((r) => r.mlsXs) ? 'no cover, or excess over the limit' : 'no hospital cover'}</span>`, (r) => fmt(r.mls || 0), 'num'));
@@ -6463,7 +6392,7 @@ function sideBySide(cur, top, q, list = top, picked = false) {
     const parts = rows.splice(costStart);
     const open = !!S.showCost;
     const btn = `<button type="button" class="plusbtn cattog" data-tog="costRows" aria-expanded="${open}" aria-label="Show how the total adds up">${open ? '−' : '+'}</button>`;
-    rows.push(row(`Total you pay ${rankY1 ? 'in Year 1' : 'in a year'}<span class="sm">${q.want !== 'H' ? 'premiums + your share of services' : 'premiums'}${(q.hospital.admissions || 0) > 0 ? ' + excess' : ''}</span>`, (r) => `${fmt(r.total)} ${btn}`, 'num', 'key'));
+    rows.push(row(`Total ${rankY1 ? 'in Year 1' : 'a year'}<span class="sm">${q.want !== 'H' ? 'premiums + your share of services' : 'premiums'}${(q.hospital.admissions || 0) > 0 ? ' + excess' : ''}</span>`, (r) => `${fmt(r.total)} ${btn}`, 'num', 'key'));
     rows.push(`</tbody><tbody id="costRows" class="sub-rows"${open ? '' : ' hidden'}>`, ...parts, '</tbody><tbody>');
   }
   if (rankY1) {
@@ -6478,7 +6407,6 @@ function sideBySide(cur, top, q, list = top, picked = false) {
       return f == null ? '–' : f <= r.total + 0.5 ? 'No extra cost' : `<span class="cost">+${fmt(rd(f, r.total))}</span><span class="sm">${fmt(f)} in Year 1${y2 != null ? `, ${fmt(y2)} in Year 2 (the total above is the average)` : ''}</span>`;
     }, 'num'));
   }
-  if (top.some((r) => { const b = badYear(r); return (b != null && b >= r.total + 1) || badStayUncovered(r); })) rows.push(row(`In a bad year<span class="sm">plus a hospital stay, crown and back injury</span>`, (r) => { const b = badYear(r), u = badStayUncovered(r); return b == null && !u ? '–' : `${fmt(b ?? r.total)}<span class="sm">${b != null && b >= r.total + 1 ? `+${fmt(rd(b, r.total))}` : ''}${u ? ' + the hospital stay (not covered)' : ''}</span>`; }, 'num'));
   if (cur) rows.push(row(noCoverNow ? 'Compared with having no cover' : 'Compared with your existing cover', (r) => {
     if (r === cur) return '–';
     const np = newParts(r);
@@ -6588,7 +6516,7 @@ function sideBySide(cur, top, q, list = top, picked = false) {
   }));
   const pc = prosCons(cur, top);
   const glanceRow = `<tr class="pcrow"><td>At a glance<span class="sm">${cur ? (noCoverNow ? 'compared with having no cover' : 'compared with your existing cover') : `compared with Option #${topNowRank(top, top[0])}`}</span></td>${cols.map((c) => `<td class="${c.cls}">${c.r === cur ? curGlance(c.r) : pc.get(c.r) || ''}</td>`).join('')}</tr>`;
-  const head = cols.map((c) => `<th class="${c.cls}"><div class="thtop"><span class="thk">${c.head}${c.r === cur ? '' : `<button type="button" class="unpick" data-unpick="${esc(keyOf(c.r))}" aria-label="Remove ${esc(c.head)} from the comparison" title="Remove from comparison">&times;</button>`}</span><b>${!c.r.products.length ? 'No cover now' : c.r.split ? 'Two separate policies' : c.r.mixed ? 'Two policies · 2 funds' : 'One policy'}${c.r === cur ? '' : ambFundTag(c.r)}</b></div>${!c.r.products.length ? `<div class="nocov">You pay for your services yourself${c.r.mls ? ', plus the Medicare levy surcharge' : ''}.</div>` : c.r.split ? splitBlocks(c.r) : oneBlock(c.r)}${c.r.products.some((p) => notOpenNote(p)) ? `<span class="hint">${esc(notOpenNote(c.r.products.find((p) => notOpenNote(p))).replace(/^./, (x) => x.toUpperCase()))}</span>` : ''}</th>`).join('');
+  const head = cols.map((c) => `<th class="${c.cls}"><div class="thtop"><span class="thk">${c.head}${c.r === cur ? '' : `<button type="button" class="unpick" data-unpick="${esc(keyOf(c.r))}" aria-label="Remove ${esc(c.head)} from the comparison" title="Remove from comparison">&times;</button>`}</span><b>${!c.r.products.length ? 'No cover now' : c.r.split ? 'Two separate policies' : c.r.mixed ? 'Two policies · 2 funds' : 'One policy'}${c.r === cur ? '' : ambFundTag(c.r)}</b></div>${c.r.products.length ? (() => { const m = monthPrem(c.r), d = cur && c.r !== cur && cur.products.length ? Math.round(m) - Math.round(monthPrem(cur)) : 0; return `<div class="thmonth"><span class="thm1"><b>${fmt(m)}</b> a month${Math.abs(d) >= 1 ? ` <span class="${d < 0 ? 'mdn' : 'mup'}">(${d < 0 ? '−' : '+'}${fmt(Math.abs(d))})</span>` : ''}</span><span class="sm">premiums after rebate</span></div>`; })() : ''}${!c.r.products.length ? `<div class="nocov">You pay for your services yourself${c.r.mls ? ', plus the Medicare levy surcharge' : ''}.</div>` : c.r.split ? splitBlocks(c.r) : oneBlock(c.r)}${c.r.products.some((p) => notOpenNote(p)) ? `<span class="hint">${esc(notOpenNote(c.r.products.find((p) => notOpenNote(p))).replace(/^./, (x) => x.toUpperCase()))}</span>` : ''}</th>`).join('');
   return `<section class="panel sbs-panel${picked ? ' picked' : ''}"><details class="restdet sbsdet"${S.sbsOpen ? ' open' : ''}><summary><h2 class="ph">${cur ? (cur.products.length ? 'Compare to existing' : 'Compare with no cover') : 'Compare options'}</h2></summary>
     <p class="pickline">${picked ? `Showing the ${top.length} option${top.length === 1 ? '' : 's'} you picked. <button type="button" class="linkbtn" id="pickReset">Back to ${lastTopN === 1 ? 'your best option' : `the top ${lastTopN}`}</button>` : `Showing ${lastTopN === 1 ? 'your best option' : `the top ${lastTopN}`}. Untick one on its card to take it out, or tick any option in the list below to add it (up to 3).`}</p>
     ${cur && !noCoverNow ? `<p class="hint" style="padding:4px 16px 0;margin:0">If you switch, waiting periods you've already served carry over for the same level of cover. You'd serve new waits only on benefits that are higher or new.</p>` : ''}
@@ -6689,6 +6617,9 @@ function contribDetails(ex, kind, label, amount, syncKey, product) {
 document.addEventListener('toggle', (e) => {
   const d = e.target;
   if (!(d instanceof HTMLDetailsElement) || !d.dataset.row) return;
+  // "More details" on stacked cards (phones) opens just the one tapped; side by side, every card's opens so rows stay level
+  const cs = d.dataset.row === 'card-x' ? [...document.querySelectorAll('.top3 .card')] : [];
+  if (cs.length > 1 && cs[0].offsetTop !== cs[1].offsetTop) return;
   for (const x of document.querySelectorAll(`details[data-row="${d.dataset.row}"]`)) if (x.open !== d.open) x.open = d.open;
   if (d.closest('.top3')) { cancelAnimationFrame(alignFrame); alignFrame = requestAnimationFrame(alignCards); }
   if (d.closest('table.sbs') && d.dataset.row) requestAnimationFrame(() => alignSbsLists(d.dataset.row));
@@ -6700,11 +6631,14 @@ let alignFrame = 0;
 function alignCards() {
   alignSbsHead();
   const cards = [...document.querySelectorAll('.top3 .card')];
-  const blocks = ['.cardtop .badges', '.cardtop', '.cardwhy', '.head .fund', '.head h3', '.head', '.price', '.pills', '.cardwarn', '.cardinfo', '.coverdiff', '.coverdiff .lose', '.cardmid', '.cardtot > .nowlbl'];
+  const blocks = ['.cardtop .badges', '.mhead', '.cardtop', '.cardwhy', '.cardcrit', '.head .fund', '.head h3', '.head', '.price', '.pills', '.cardwarn', '.cardinfo', '.coverdiff', '.coverdiff .lose', '.cardmid', '.cardtot .totln', '.cardtot', '.whymore', '.cardx > summary'];
   for (const c of cards) {
     for (const sel of blocks) { const el = c.querySelector(sel); if (el) el.style.minHeight = ''; }
     c.querySelectorAll('table.bd > tbody > tr, table.bd > tr, li.s, details.more > summary, ul.notes > li, .prow, .sblocks, .sblocks > .sblock, .sb-name, .sb-who, .whyline, .fact, .fact > dt, .savebadge, .savebadge > span').forEach((e) => { e.style.height = ''; e.style.minHeight = ''; });
   }
+  // the red warnings and extra reasons: an empty box takes no room unless a card beside it has one (then it keeps that space)
+  const sideBySide = cards.length > 1 && cards[0].offsetTop === cards[1].offsetTop;
+  for (const sel of ['.cardcrit', '.whymorebox']) { const cc = cards.map((c) => c.querySelector(sel)).filter(Boolean); const any = sideBySide && cc.some((e) => e.childElementCount); for (const e of cc) e.style.marginTop = any ? '0' : ''; }
   if (cards.length < 2 || cards[0].offsetTop !== cards[1].offsetTop) return; // stacked on narrow screens
   const same = (els, prop = 'minHeight') => {
     els = els.filter(Boolean);
@@ -6718,7 +6652,9 @@ function alignCards() {
   same(cards.map((c) => c.querySelector('.savebadge > .yr2')));
   same(cards.map((c) => c.querySelector('.savebadge')));
   // the total's label can wrap to two lines on one card ("once waiting periods are served"): level it so the totals line up
-  same(cards.map((c) => c.querySelector('.cardtot > .nowlbl')));
+  same(cards.map((c) => c.querySelector('.mhead')));
+  same(cards.map((c) => c.querySelector('.cardtot .totln')));
+  same(cards.map((c) => c.querySelector('.cardtot')));
   same(cards.map((c) => c.querySelector('.sblocks > .sblock:first-child .sb-who')));
   same(cards.map((c) => c.querySelector('.sblocks > .sblock:first-child .sb-name')));
   same(cards.map((c) => c.querySelector('.sblocks > .sblock:nth-child(2) .sb-name')));
@@ -6727,7 +6663,8 @@ function alignCards() {
   // a one-policy box fills the space of the two boxes beside it
   // a one-policy box keeps its natural height (the row height is held by .sblocks), so no blank band inside it
   // why-it-stands-out and the detail rows, each level across cards
-  same(cards.map((c) => c.querySelector('.whyline')));
+  same(cards.map((c) => c.querySelector('.whymorebox')));
+  same(cards.map((c) => c.querySelector('.price > .whyline')));
   for (const k of ['pref', 'xval', 'big', 'first', 'self']) {
     const fs = cards.map((c) => c.querySelector(`.fact[data-k="${k}"]`));
     // label stacked above its value (narrow cards): level the labels so the values start on one line
@@ -6735,7 +6672,7 @@ function alignCards() {
     same(fs);
   }
   // fund line and policy name first, so "One family policy…" sits on the same line on every card
-  for (const sel of blocks.slice(0, 6)) same(cards.map((c) => c.querySelector(sel)));
+  for (const sel of blocks.slice(0, 8)) same(cards.map((c) => c.querySelector(sel)));
   // services in open breakdowns: same service on the same line in every card
   for (const key of ['card-cost', 'card-back']) {
     const lists = cards.map((c) => [...(c.querySelector(`details[data-row="${key}"][open]`)?.querySelectorAll('li.s') || [])]);
@@ -7687,7 +7624,7 @@ function scenExtra(r, sc) {
     const st = ((query(S.preferred).hospital || {}).stays || []).filter((x) => splitIdx(r, x.person ?? 0) === splitIdx(r, 0));
     const sum = (o) => (o.excess || 0) + (o.copay || 0);
     // a policy that fully covers no category only pays for accidents (or as a public patient): not comparable
-    extra = hp && coversAnyFully(hp) ? sum(stayCosts(hp, st.concat({ person: 0, count: sc.stay.count, nights: sc.stay.nights }))) - sum(stayCosts(hp, st)) + doctorGaps(hp, [{ count: sc.stay.count }], docGapTable()) : hp ? null : 0;
+    extra = hp && coversAnyFully(hp) ? sum(stayCosts(hp, st.concat({ person: 0, count: sc.stay.count, nights: sc.stay.nights }))) - sum(stayCosts(hp, st)) : hp ? null : 0;
   } else extra = null;
   scenCache.set(key, extra);
   return extra;
@@ -7719,7 +7656,7 @@ function dealText(n) {
 }
 // 'None of the top 3 pays', 'Neither option shown pays', 'Option #1 doesn't pay'
 const noneOfTop = (n) => (n === 1 ? "Option #1 doesn't pay" : n === 2 ? 'Neither option shown pays' : `None of the top ${n} pays`);
-function whyLine(r, top) {
+function whyLine(r, top, max = 3) {
   const bits = [];
   const others = top.filter((x) => x !== r);
   // picked over a near-tie on its fund's record (Best value or an alternative card)
@@ -7783,7 +7720,7 @@ function whyLine(r, top) {
   // (a price is never a reason it stands out: the badge and rank line already say what it costs)
   // children with no cover today: this option covers them
   if (curNow?.kidsUncovered && hasKids() && kidsCovered() && r.products.some((p) => ['F', 'SP'].includes(p.cv))) bits.unshift(`Covers your ${S.kids === 1 ? 'child' : `${S.kids} children`} (not covered now)`);
-  // holds up best in a bad year: each "what if" tested on its own
+  // holds up best if usage goes up: each "what if" tested on its own
   if (others.length) {
     let best = null;
     // only the "what ifs" that fit what this household uses: major dental for root canals, psychology for sessions
@@ -7823,7 +7760,7 @@ function whyLine(r, top) {
   }
   // a cost is never a reason it stands out: with nothing to say, leave the section out
   if (!bits.length) return '';
-  return `<b>Why it stands out</b><ul class="whyticks">${bits.slice(0, 3).map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`;
+  return `<b>Why it stands out</b><ul class="whyticks">${bits.slice(0, max).map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`;
 }
 
 // Share: the whole scenario packed into the link (compressed, then base32 so it's letters and digits only).
@@ -7935,7 +7872,7 @@ function settingsText() {
     const r = (typeof topNow !== 'undefined' && topNow?.[i]) || null;
     const pol = r ? (r.split ? r.split.map((h, j) => `${who(j)}: ${h.products.map(pname).join(' + ')}`).join(' | ') : r.products.map(pname).join(' + ')) : '';
     const extra = [];
-    if (r) { const b = badYear(r); if (b != null && b >= r.total + 1) extra.push(`bad year ${fmt(b)}`); if ((r.hospital?.held || 0) >= 1) extra.push(`incl. ${fmt(r.hospital.held)} current excess held for a planned stay`); if ((r.hospital?.gaps || 0) >= 1) extra.push(`incl. ${fmt(r.hospital.gaps)} est. doctors' gaps`); }
+    if (r) { if ((r.hospital?.held || 0) >= 1) extra.push(`incl. ${fmt(r.hospital.held)} current excess held for a planned stay`); }
     return `${i + 1}. ${badge || 'Option'} ${cost}${pol ? ` — ${pol}` : ''}${extra.length ? ` (${extra.join('; ')})` : ''}`;
   }).join('\n'));
   part(() => { const e = document.querySelector('#results .panel.loading'); return e && !document.querySelector('.top3 .card') ? `No options: ${e.innerText.replace(/\s+/g, ' ').slice(0, 900)}` : ''; });
@@ -8009,7 +7946,6 @@ function outlayInfo(r, isCur = false) {
   const parts = [];
   if (r.extras?.outOfPocket) parts.push(`gaps on services ${fmt(r.extras.outOfPocket)}`);
   if (r.hospital?.excess || r.hospital?.copay) parts.push(`hospital excess ${fmt((r.hospital.excess || 0) + (r.hospital.copay || 0))}`);
-  if (gapsOf(r) >= 0.5) parts.push(`estimated doctors' gaps on ${gapWhat()} ${fmt(gapsOf(r))} (${gapSource(r)})`);
   if (r.ambulance) parts.push(`ambulance ${fmt(r.ambulance)}`);
   if (r.ambAddOn?.net) parts.push(`${r.ambAddOn.p.stateScheme ? r.ambAddOn.p.n : 'ambulance-only policy'} ${fmt(r.ambAddOn.net)}`);
   if (r.babyUpgrade) parts.push(`adding the baby ${fmt(r.babyUpgrade)}`);
@@ -8030,7 +7966,6 @@ function costBlock(r, compact) {
   const parts = [];
   if (r.extras?.outOfPocket) parts.push('gaps on services');
   if (r.hospital?.excess || r.hospital?.copay) parts.push('excess');
-  if (gapsOf(r) >= 0.5) parts.push("doctors' gaps (est.)");
   if (r.ambulance) parts.push('ambulance');
   if (r.mls) parts.push('Medicare levy surcharge');
   if (r.kidsCost) parts.push("children's services");
@@ -8139,13 +8074,39 @@ function netCoverWhy(c, r) {
   const stayWait = stayInWait(r);
   const accOnly = hospParts(r).every((x) => x.p && !coversAnyFully(x.p));
   const anyStay = Object.values(S.hospUse || {}).some((u) => u.stays > 0);
-  const plus = [`${fmt(prem)} in premiums`, xs >= 1 && `${fmt(xs)} in excess for ${anyStay ? stayWord() : 'the birth'}${stayWait ? (anyStay && /stays/.test(stayWord()) ? ' (if they fall after the waiting period)' : ' (if it falls after the waiting period)') : ''}`, gapsOf(r) >= 1 && `about ${fmt(gapsOf(r))} in estimated doctors' gaps`, ambNew >= 1 && `${fmt(ambNew)} for ambulance cover`, wAvg >= 1 && `${fmt(wAvg)} for services in Year 1 waiting periods (averaged over the 2 years)`].filter(Boolean);
+  const plus = [`${fmt(prem)} in premiums`, xs >= 1 && `${fmt(xs)} in excess for ${anyStay ? stayWord() : 'the birth'}${stayWait ? (anyStay && /stays/.test(stayWord()) ? ' (if they fall after the waiting period)' : ' (if it falls after the waiting period)') : ''}`, ambNew >= 1 && `${fmt(ambNew)} for ambulance cover`, wAvg >= 1 && `${fmt(wAvg)} for services in Year 1 waiting periods (averaged over the 2 years)`].filter(Boolean);
   const less = [mls >= 1 && `the ${fmt(mls)} Medicare levy surcharge it ends`, back >= 1 && `${fmt(back)} its extras pay back`, ambOld >= 1 && ambOldWhat].filter(Boolean);
   const join = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '');
   const tail = accOnly ? ' For most other treatment you would still be a public patient.'
     : stayWait ? ` Without cover you'd be a public patient: no choice of doctor, and waiting lists for planned surgery. But new cover won't pay for ${stayWord()} until the wait is served: 2 months, or 12 if it's for a condition you have now (most planned surgery is). If it can't wait, the public system or paying yourself is the real choice for it.`
     : ` Without cover you'd be a public patient: no choice of doctor${preg ? ' (the birth included)' : ''}, and waiting lists for planned surgery.`;
   return `That's Option #1's ${join(plus)}${less.length ? `, less ${join(less)}` : ''}. For it you get ${netCoverWhat(false, r)}.${tail}`;
+}
+// The monthly premium after rebate for everything on an option: every policy, plus any ambulance add-on
+function monthPrem(r) {
+  return r ? ((r.premium?.net || 0) + (r.ambAddOn?.net || 0)) / 12 : 0;
+}
+// "$464 a month   now $770 a month (−$306)": the card's headline, against the premiums paid now
+function monthHead(r) {
+  const m = monthPrem(r);
+  let cmp = '';
+  if (isCurrentCover(r)) cmp = '<span class="mnow">what you pay now</span>';
+  else if (curNow && r !== curNow) {
+    if (curNow.products?.length) {
+      const c = monthPrem(curNow), d = Math.round(m) - Math.round(c);
+      cmp = `<span class="mnow">now ${fmt(c)} a month${Math.abs(d) >= 1 ? ` <b class="${d < 0 ? 'mdn' : 'mup'}">(${d < 0 ? '−' : '+'}${fmt(Math.abs(d))})</b>` : ' (the same)'}</span>`;
+    } else cmp = '<span class="mnow">no cover now</span>';
+  }
+  const amb = r.ambAddOn ? `<span class="mhint">incl. ${fmt(r.ambAddOn.net / 12)} a month for ${r.ambAddOn.p.stateScheme ? 'the ambulance scheme' : 'ambulance cover'}</span>` : '';
+  return `<div class="mhead"><span class="nowlbl">Premiums after rebate</span><span class="mrow"><span class="mfig"><b class="mbig">${fmt(m)}</b> a month</span>${cmp}</span>${amb}</div>`;
+}
+// The label on the year's total (premiums, plus what you'd pay yourself for your services, excess and any surcharge)
+function totalLabel(r, isCur = false) {
+  if (!isCur && rankTreat && r.treat) return 'Total a year over the 2-year braces treatment';
+  if (!isCur && rankY1) return 'Total in Year 1';
+  if (!isCur && (firstOf(r) ?? r.total) - r.total >= 20) return 'Total a year once waiting periods are served';
+  const svc = (r.extras?.lines || []).length || (r.hospital?.excess || 0) + (r.hospital?.copay || 0) >= 1 || r.kidsCost;
+  return svc ? 'Total a year with your services' : 'Total a year';
 }
 function saveBadge(r) {
   if (!curNow || r === curNow) return '';
@@ -8178,7 +8139,7 @@ function saveBadge(r) {
   }
   const y1 = yr1Vs(r);
   return d > 0
-    ? `<div class="savebadge good">Save <b>${fmt(d)}</b>/yr <span>${d >= 12 ? `${fmt(d / 12)} a month ` : ''}vs ${noCoverNow ? 'having no cover' : 'your existing cover'} · ${(() => {
+    ? `<div class="savebadge good">Save <b>${fmt(d)}</b>/yr <span>vs ${noCoverNow ? 'having no cover' : 'your existing cover'} · ${(() => {
       // what the saving costs in cover: a large loss of hospital categories, a higher excess, or both
       const lost = !noCoverNow && !noHospNow() && currentHospitals().length ? coverDrops(r).length : 0;
       const xr = !noCoverNow && !noHospNow() && currentHospitals().length && excessRise(r, curNow);
@@ -8218,7 +8179,7 @@ function newParts(r) {
     const oop = (r.extras?.lines || []).filter((l) => isNew(l.person)).reduce((t, l) => t + l.fee - l.benefit, 0);
     const stays = hospitalQuery().stays || [];
     const all = stays.reduce((t, x) => t + x.count, 0), theirs = stays.filter((x) => isNew(x.person)).reduce((t, x) => t + x.count, 0);
-    const hosp = ((r.hospital?.excess || 0) + (r.hospital?.copay || 0) + gapsOf(r)) * (all ? theirs / all : 0);
+    const hosp = ((r.hospital?.excess || 0) + (r.hospital?.copay || 0)) * (all ? theirs / all : 0);
     newPart = r.premium.net / 2 + oop + hosp + (r.ambulance || 0) / 2 + (r.ambAddOn?.net || 0) / 2 + (P.kidsNew ? (r.kidsCost || 0) + (r.babyUpgrade || 0) : 0);
   }
   newPart = Math.max(0, Math.min(r.total, newPart));
@@ -8771,7 +8732,7 @@ function insightsPanel(list, cur, netMap) {
   if (!out.length) {
     const back = best.extras?.totalBenefit || 0, fees = best.extras?.totalFees || 0;
     const second = list[1];
-    out.push({ icon: '&#36;', h: 'How Option #1 adds up', t: `${fmt(best.premium.net)} in premiums${fees ? `, and it pays back ${fmt(back)} of your ${fmt(fees)} in services (${Math.round((100 * back) / fees)}%)` : ''}${(best.hospital?.excess || 0) + (best.hospital?.copay || 0) > 0 ? `, plus ${fmt((best.hospital.excess || 0) + (best.hospital.copay || 0))} excess for the hospital stay` : ''}${gapsOf(best) >= 1 ? `, plus about ${fmt(gapsOf(best))} in estimated doctors' gaps` : ''}${best.mls ? `, plus the ${fmt(best.mls)} surcharge` : ''}.${second && topNow.includes(second) ? ` Option #2 is ${Math.abs(second.total - best.total) < 1 ? 'the same price' : `${fmt(rd(second.total, best.total))} a year more`}.` : ''}` });
+    out.push({ icon: '&#36;', h: 'How Option #1 adds up', t: `${fmt(best.premium.net)} in premiums${fees ? `, and it pays back ${fmt(back)} of your ${fmt(fees)} in services (${Math.round((100 * back) / fees)}%)` : ''}${(best.hospital?.excess || 0) + (best.hospital?.copay || 0) > 0 ? `, plus ${fmt((best.hospital.excess || 0) + (best.hospital.copay || 0))} excess for the hospital stay` : ''}${best.mls ? `, plus the ${fmt(best.mls)} surcharge` : ''}.${second && topNow.includes(second) ? ` Option #2 is ${Math.abs(second.total - best.total) < 1 ? 'the same price' : `${fmt(rd(second.total, best.total))} a year more`}.` : ''}` });
   }
   // tips marked keep (e.g. Medicare for psychology) always make the cut
   // more kept tips than room: the higher priority ones win (keep: 2 for the Lifetime Health Cover loading and deadline),
@@ -9685,7 +9646,7 @@ function pickRecommended(list) {
 }
 // Value score against the cheapest (best): price (-1 a point per $150), how it holds up when usage changes,
 // hospital cover gained or lost, excess waivers, kinds of extras, ambulance, year-1 cost, estimated benefits,
-// and the odds-weighted "bad year" scenarios. Higher is better value.
+// and the odds-weighted "what if" scenarios. Higher is better value.
 function valueScore(r, best) {
   const baseX = extrasCovered(best);
   {
@@ -9713,7 +9674,7 @@ function valueScore(r, best) {
     const fr = whatIf?.first?.get(keyOf(r)) ?? r.total, fb = whatIf?.first?.get(keyOf(best)) ?? best.total;
     pts -= (0.5 * ((fr - fb) - (r.total - best.total))) / 150;
     if (r.extras?.estimated) pts -= 1.5;
-    // a bad year: what each "what if" would add, weighted by how likely it is (same rate as price)
+    // each "what if": what it would add, weighted by how likely it is (same rate as price)
     for (const sc of SCENARIOS) {
       if ((S.scen || []).includes(sc.id)) continue;
       const a = scenExtra(r, sc), z = scenExtra(best, sc);
@@ -9781,7 +9742,7 @@ function altWhy(r) {
   if (one.noExtras && !r.noExtras && !diffs.some((d) => d.startsWith('extras'))) diffs.push('adds an extras policy');
   if (!one.noExtras && r.noExtras) diffs.push('no extras policy');
   const d = rd(r.total, one.total);
-  const cost = d >= 1 ? `${fmt(d)} ${rankY1 ? 'more in Year 1' : 'a year more'}${gapPart(r, one)}` : 'the same price';
+  const cost = d >= 1 ? `${fmt(d)} ${rankY1 ? 'more in Year 1' : 'a year more'}` : 'the same price';
   // 'costs $X less in Year 1' is not something it adds: its own clause
   const y1Less = adds.filter((a) => a.startsWith('costs ')), plus = adds.filter((a) => !a.startsWith('costs '));
   const over = overCheaper.map((y) => `Over Option #${list.indexOf(y.x) + 1} (also shown) it adds ${joinWho(y.ax.slice(0, 2).map((a) => a.t))}.`).join(' ');
@@ -9853,10 +9814,7 @@ function addsOverK(r, x) {
     // the amounts include any co-payment: say so rather than naming the co-payment twice
     // separate policies: say whose excess goes down
     const fs = r.split || x.split ? excessFalls(r, x) : [];
-    // a fund with a poorer no-gap record costs more in doctors' gaps on the same stay: that comes off what a lower excess saves
-    const gapStay = (o) => { const w = weakestRec(o); const ng = w?.s?.nogap; return ng == null ? 0 : DOCTOR_GAP.servicesPerStay * DOCTOR_GAP.perService * Math.max(0, 1 - ng / 100); };
-    const gapMore = fundStats ? Math.max(0, gapStay(r) - gapStay(x)) : 0;
-    const maxSave = Math.max(0, (xx - xr - gapMore) * Math.max(1, fs.length || adults));
+    const maxSave = Math.max(0, (xx - xr) * Math.max(1, fs.length || adults));
     const most = dCost >= 1 && !nStays ? `: it saves at most ${fmt(maxSave)} a year, and only if ${adults > 1 ? 'one of you goes' : 'you go'} to hospital` : '';
     if (xr < xx && maxSave >= 1 && noHigherExcess(r, x) && r.products.some((p) => p.h) && canPay(maxSave)) out.push({ k: 'excess', t: hasCopay(x) && !hasCopay(r) ? `no daily hospital co-payment${forSome(fs)} (at most ${xr ? fmt(xr) : 'nothing'} a stay instead of ${fmt(xx)}${most})` : `a lower ${xsNoun(r, x)}${forSome(fs)} (${xr ? fmt(xr) : 'none'} instead of ${fmt(xx)}${xsNoun(r, x) === 'excess' ? '' : ' a stay'}${most})` });
     else if (hasCopay(x) && !hasCopay(r) && !(xr < xx)) out.push({ k: 'excess', t: 'no daily hospital co-payment' });
@@ -10038,7 +9996,7 @@ function extrasCovered(r) {
 function cardBadges(r) {
   const list = lastList;
   const b = [];
-  if (r === list[0]) b.push('<span class="badge cheap">&#9733; Cheapest</span>');
+  if (r === list[0]) b.push('<span class="badge cheap">&#9733; Lowest total cost</span>');
   if (recPick && r === recPick.r) b.push('<span class="badge rec">&#9733; Best value</span>');
   if (upPick && r === upPick.r) b.push('<span class="badge up">&#11014; Upgrade option</span>');
   if (simplerPick && r === simplerPick.r) b.push('<span class="badge simple">Simpler option</span>');
@@ -10046,38 +10004,47 @@ function cardBadges(r) {
   if (curR && curR.products.length && r === list[0] && isUpgradeOn(r, curR)) b.push('<span class="badge upmini">Also an upgrade on your cover</span>');
   // badges and the saving at the top; the reasons go below the policy boxes
   // badges, then the year's total (breakdown behind the "i"), then the saving
-  const tot = `<div class="cardtot"><span class="nowlbl">${rankTreat && r.treat ? 'Your cost a year over the 2-year braces treatment' : rankY1 ? 'Your cost in Year 1' : (firstOf(r) ?? r.total) - r.total >= 20 ? 'Your yearly cost once waiting periods are served' : 'Your yearly cost'}</span><span class="cardtot-n"><b class="nowbig">${fmt(r.total)}</b>${outlayInfo(r)}</span>${gapsOf(r) >= 1 ? `<span class="gapln">incl. about ${fmt(gapsOf(r))} estimated doctors' gaps on ${esc(gapWhat())} ${gapInfo()}</span>` : ''}${badYearLine(r)}<span class="rankline">${(() => { const i = list.indexOf(r), n = list.length.toLocaleString('en-AU'); if (!i) return list.length === 1 ? 'Option #1 · the only option that fits' : `Option #1 · the cheapest of ${n}`; const d = rd(r.total, list[0].total); return `Option #${i + 1} of ${n} · ${d >= 1 ? `${fmt(d)} more than Option #1` : d <= -1 ? `${fmt(-d)} less than Option #1` : 'costs the same as Option #1'}`; })()}</span>${!curNow && yr1(r) ? `<span class="yr1">Year 1: ${fmt(yr1(r))} (waiting periods)</span>` : ''}${!curNow && yr2(r) != null && Math.abs(yr2(r) - r.total) >= 1 ? `<span class="yr2">From Year 2: ${fmt(yr2(r))} a year</span>` : ''}</div>`;
+  // the headline: the monthly premium after rebate for everything on the option (and any ambulance add-on), beside
+  // what's paid now; the year's total (what the ranking and the saving are on) sits under it, smaller
+  const ix = list.indexOf(r), n = list.length.toLocaleString('en-AU');
+  const rank = ix <= 0 ? (list.length === 1 ? 'Option #1 · the only option that fits' : `Option #1 · lowest total cost of ${n}`) : (() => { const d = rd(r.total, list[0].total); return `Option #${ix + 1} of ${n} · ${d >= 1 ? `${fmt(d)} ${rankY1 ? 'more in Year 1' : 'a year more'} in total than Option #1` : d <= -1 ? `${fmt(-d)} less in total than Option #1` : 'the same total cost as Option #1'}`; })();
+  const tot = `<div class="cardtot"><span class="totln"><span class="nowlbl">${esc(totalLabel(r))}:</span> <b class="nowbig">${fmt(r.total)}</b>${outlayInfo(r)}</span><span class="rankline">${rank}</span>${!curNow && yr1(r) ? `<span class="yr1">Year 1: ${fmt(yr1(r))} (waiting periods)</span>` : ''}${!curNow && yr2(r) != null && Math.abs(yr2(r) - r.total) >= 1 ? `<span class="yr2">From Year 2: ${fmt(yr2(r))} a year</span>` : ''}</div>`;
   // with existing cover, the saving leads and the total sits under it, smaller
   const sb = saveBadge(r);
-  const top = (x) => `<div class="cardtop${sb ? ' savefirst' : ''}"><div class="badges">${x.join('')}</div>${sb ? sb + tot : tot}</div>`;
+  const top = (x) => `<div class="cardtop${sb ? ' savefirst' : ''}"><div class="badges">${x.join('')}</div>${monthHead(r)}${sb}${tot}</div>`;
   // the household's own current policies: say so, so 'staying put' isn't mistaken for a different policy to switch to
   const curTag = isCurrentCover(r) ? '<p class="altwhy cur"><b>This is your current cover.</b> Staying put: no new waiting periods and nothing to switch.</p>' : '';
   // no other badge: it's here as the cheapest genuinely different alternative (silver), or the next one (bronze)
   if (!b.length) {
     const role = cardRole.get(r);
     // the cheapest genuinely different option (near-copies of the other cards skipped), then the next one
-    const label = role === 'alt1' ? 'Runner-up' : role === 'alt2' ? '2nd runner-up' : `${ordinal(list.indexOf(r) + 1)} cheapest`;
+    const label = role === 'alt1' ? 'Runner-up' : role === 'alt2' ? '2nd runner-up' : `${ordinal(list.indexOf(r) + 1)} lowest total`;
     const reason = role === 'alt1' || role === 'alt2' ? altWhy(r) : '';
-    return { top: top([`<span class="badge rankb${role === 'alt1' ? ' silver' : role === 'alt2' ? ' bronze' : ''}">${label}</span>`]), why: `<div class="cardwhy">${curTag}${reason ? `<p class="altwhy ${role === 'alt1' ? 'silver' : 'bronze'}"><b>Why it's here:</b> ${reason}</p>` : ''}</div>` };
+    return { top: top([`<span class="badge rankb${role === 'alt1' ? ' silver' : role === 'alt2' ? ' bronze' : ''}">${label}</span>`]), why: `<div class="cardwhy">${curTag}${reason ? `<p class="altwhy ${role === 'alt1' ? 'silver' : 'bronze'}"><b>Why it's here:</b> ${reason}</p>` : ''}</div>`, hasWhy: !!(curTag || reason), whyMore: '' };
   }
-  let why = '';
+  let why = '', whyMore = '';
+  // two reasons on the card (and any "But" against it); the rest under More details
+  const cap = (items, con = () => false) => { const pro = items.filter((t) => !con(t)), cons = items.filter(con); const shown = pro.slice(0, 2).concat(cons.slice(0, 1)); return [shown, items.filter((t) => !shown.includes(t))]; };
+  const moreList = (h, xs) => (xs.length ? `<div class="whymore"><b>${esc(h)}</b><ul class="whyticks">${xs.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
   if (upPick && r === upPick.r && !(recPick && r === recPick.r)) {
-    why = `<div class="recwhy up"><b>${upPick.more > 0.5 ? `${fmt(upPick.more)} a year more than Option #1${esc(gapPart(r, list[0]))}, still ${fmt(upPick.saves)} less than you pay now. What the extra buys:` : (rd(curNow?.total ?? 0, r.total) >= 1 ? `Still ${fmt(rd(curNow.total, r.total))} a year less than your existing cover, and:` : 'About the same cost as your existing cover, and:')}</b><ul>${upPick.why.map((t) => `<li${/^But /.test(t) ? ' class="con"' : ''}>${esc(t)}</li>`).join('')}</ul></div>`;
+    const [shown, rest] = cap(upPick.why, (t) => /^But /.test(t));
+    whyMore += moreList('Also buys', rest);
+    why = `<div class="recwhy up"><b>${upPick.more > 0.5 ? `${fmt(upPick.more)} a year more in total than Option #1, still ${fmt(upPick.saves)} less than you pay now. What the extra buys:` : (rd(curNow?.total ?? 0, r.total) >= 1 ? `Still ${fmt(rd(curNow.total, r.total))} a year less than your existing cover, and:` : 'About the same cost as your existing cover, and:')}</b><ul>${shown.map((t) => `<li${/^But /.test(t) ? ' class="con"' : ''}>${esc(t)}</li>`).join('')}</ul></div>`;
   }
   if (recPick && r === recPick.r) {
     const pros = recPros(r, list[0], topNow.filter((x) => x !== r));
-    const head = r === list[0] || r.total <= list[0].total + 0.5 ? 'Cheapest, and:' : rd(r.total, list[0].total) < 1 ? 'The same cost as Option #1, and:' : `${fmt(rd(r.total, list[0].total))} more ${rankY1 ? 'in Year 1' : rankTreat && r.treat ? 'a year over the treatment' : 'a year'}, but:`;
+    const head = r === list[0] || r.total <= list[0].total + 0.5 ? 'Lowest total cost, and:' : rd(r.total, list[0].total) < 1 ? 'The same total cost as Option #1, and:' : `${fmt(rd(r.total, list[0].total))} more in total ${rankY1 ? 'in Year 1' : rankTreat && r.treat ? 'a year over the treatment' : 'a year'} than Option #1, but:`;
     if (!pros.length && r !== list[0]) pros.push(...relevantAdds(r, list[0]).slice(0, 3).map((a) => cap1(a.t)));
     // the cheapest as best value: what that badge means (no dearer option buys enough to be worth it), never its price
     if (r === list[0] && !recPick.byRecord) pros.unshift(`No dearer option adds enough for what you use to be worth the extra`);
     // chosen over a near tie on its fund's record: that's the reason, first
     if (recPick.byRecord) { const t = recTieLine(r); if (t) pros.unshift(t); }
-    if (pros.length) why = `<div class="recwhy"><b>${esc(head)}</b><ul>${pros.slice(0, 3).map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+    if (pros.length) { why = `<div class="recwhy"><b>${esc(head)}</b><ul>${pros.slice(0, 2).map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`; whyMore += moreList('Also', pros.slice(2, 3)); }
   }
   // also the best-value pick: one more line in the same story, not a second 'Why it's here'
   if (simplerPick && r === simplerPick.r) why += `<p class="altwhy simple"><b>${why ? 'Also simpler:' : "Why it's here:"}</b> ${esc(why ? simplerWhy(simplerPick).replace(/^Simpler: /, '') : simplerWhy(simplerPick))}</p>`;
-  if (r === list[0] && nearSkipped.length && lastTopN !== 1) why += `<p class="nearnote">${nearNote()}</p>`;
-  return { top: top(b), why: `<div class="cardwhy">${curTag}${why}</div>` };
+  if (r === list[0] && nearSkipped.length && lastTopN !== 1) whyMore += `<p class="nearnote">${nearNote()}</p>`;
+  return { top: top(b), why: `<div class="cardwhy">${curTag}${why}</div>`, hasWhy: !!(curTag || why), whyMore };
 }
 // an option made of exactly the policies held now (same products, both partners' on separate policies)
 function isCurrentCover(r) {
@@ -10717,7 +10684,7 @@ function simplerWhy(x) {
   const funds = x.n === 1 ? `with 1 fund${all}` : `with ${x.n} funds instead of ${x.n1}`;
   const easy = x.n === 1 ? (r.products.length === 1 && !r.split ? ' (one membership, one bill, one claim process)' : ' (one fund to deal with)') : '';
   const pol = x.base.split && !r.split ? ', shared cover instead of separate policies for each of you,' : '';
-  const cost = x.more < 10 ? 'for about the same as Option #1' : `for ${fmt(x.more)} a year${x.pct >= 1 ? ` (${x.pct}%)` : ''} more than Option #1${gapPart(r, x.base)}`;
+  const cost = x.more < 10 ? 'for about the same as Option #1' : `for ${fmt(x.more)} a year${x.pct >= 1 ? ` (${x.pct}%)` : ''} more than Option #1`;
   const gives = x.loss?.list || [];
   const rw = recWorse(r, x.base);
   const head = `Simpler: ${kind} ${funds}${easy}${pol} ${cost}${x.n === 1 ? `, where Option #1 uses ${x.n1} funds` : ''}.`;
