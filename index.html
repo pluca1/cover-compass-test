@@ -87,12 +87,13 @@ input[type=number] { text-align: right; }
 .stepper button { width: 28px; height: 30px; border: 0; background: var(--surface-2); cursor: pointer; font-weight: 700; }
 .stepper output { min-width: 26px; text-align: center; font-weight: 700; }
 .stepper.on output { color: var(--accent); }
-.mbwrap { display: block; }
+.mbwrap { display: block; grid-column: 1 / -1; margin-top: -4px; }
 .mbwrap:empty { display: none; }
-.mbseg { display: inline-flex; margin-top: 4px; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font-weight: 500; }
-.mbseg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; padding: 2px 9px; cursor: pointer; line-height: 1.5; }
+.mbseg { display: inline-flex; margin-top: 0; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font-weight: 500; }
+.mbseg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; padding: 2px 8px; cursor: pointer; line-height: 1.5; }
 .mbseg button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 650; }
-.mbseg button[data-v="1"][aria-pressed="true"] { background: #b26b00; }
+.mbseg button[data-v="p"][aria-pressed="true"] { background: #2f6f9f; }
+.mbseg button[data-v="m"][aria-pressed="true"] { background: #b26b00; }
 .fee { position: relative; }
 .fee::before { content: "$"; position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; }
 .fee input { padding: 6px 6px 6px 18px; font-size: 13px; }
@@ -2489,31 +2490,45 @@ function limitFor(cat, product) {
  * opts: { fees: {id: fee}, preferred: bool }
  */
 /**
- * Extras benefits. Services marked `maybe` (might be needed this year) count at half weight: the result is halfway
- * between a year without them and a year with them, line by line, so the lines still add up to the totals.
- * outOfPocketDef / outOfPocketAll: what's paid out of pocket in each of those two years.
+ * Extras benefits. A service can be marked as less than certain: lvl 'p' (probably, counted at 66%) or 'm' (maybe,
+ * counted at 33%). The year is costed three ways (definite services only; plus the probables; plus the maybes too) and
+ * the result is weighted between them, line by line, so the lines still add up to the totals:
+ *   definite + 66% of what the probables add + 33% of what the maybes add on top.
+ * outOfPocketDef / outOfPocketProb / outOfPocketAll: what's paid out of pocket in each of the three years.
  */
-const MAYBE_WEIGHT = 0.5;
+const LIKELY_WEIGHT = { p: 0.66, m: 0.33 };
 function extrasBenefits(product, usage, opts = {}) {
-  if (!usage.some((u) => u.maybe && u.count > 0)) return extrasCore(product, usage, opts);
-  const all = extrasCore(product, usage, opts);
-  const def = extrasCore(product, usage.filter((u) => !u.maybe), opts);
-  const w = MAYBE_WEIGHT;
-  let di = 0;
+  const lvl = (u) => (u.lvl === 'p' || u.lvl === 'm' ? u.lvl : u.maybe ? 'm' : '');
+  if (!usage.some((u) => lvl(u) && u.count > 0)) return extrasCore(product, usage, opts);
+  const tagged = usage.map((u, ui) => ({ ...u, lvl: lvl(u), _ui: ui }));
+  const strip = (us) => us.map(({ maybe, ...u }) => u);
+  const all = extrasCore(product, strip(tagged), opts);
+  const prob = extrasCore(product, strip(tagged.filter((u) => u.lvl !== 'm')), opts);
+  const def = extrasCore(product, strip(tagged.filter((u) => !u.lvl)), opts);
+  const wp = LIKELY_WEIGHT.p, wm = LIKELY_WEIGHT.m;
+  const key = (l) => `${l._ui}:${l._n}`;
+  const byD = new Map(def.lines.map((l) => [key(l), l])), byP = new Map(prob.lines.map((l) => [key(l), l]));
+  // weighted: definite + wp × (probable year − definite year) + wm × (full year − probable year); absent counts as 0
+  const blend = (d, p, a) => d + wp * (p - d) + wm * (a - p);
   const lines = all.lines.map((l) => {
-    if (l.maybe) return { ...l, feeIf: l.fee, benefitIf: l.benefit, fee: round2(l.fee * w), benefit: round2(l.benefit * w) };
-    const d = def.lines[di++];
-    const bd = d ? d.benefit : l.benefit;
-    if (Math.abs(bd - l.benefit) < 0.005) return l;
-    // the maybe services change what this one pays (a shared limit, or a choose-your-own group swapped out)
-    return { ...l, benefitDef: bd, benefitIf: l.benefit, benefit: round2(bd * (1 - w) + l.benefit * w), capped: d?.capped || l.capped, maybeShift: true };
+    const d = byD.get(key(l)), p = byP.get(key(l));
+    const fee = round2(blend(d ? d.fee : 0, p ? p.fee : 0, l.fee));
+    const benefit = round2(blend(d ? d.benefit : 0, p ? p.benefit : 0, l.benefit));
+    const out = { ...l, fee, benefit };
+    if (l.lvl) { out.maybe = true; out.feeIf = l.fee; out.benefitIf = l.benefit; out.weight = l.lvl === 'p' ? wp : wm; }
+    else if (Math.abs(benefit - l.benefit) >= 0.005 || (d && Math.abs(d.benefit - l.benefit) >= 0.005)) {
+      // the uncertain services change what this one pays (a shared limit, or a choose-your-own group swapped out)
+      out.benefitDef = d ? d.benefit : l.benefit; out.benefitIf = l.benefit; out.capped = d?.capped || l.capped; out.maybeShift = true;
+    }
+    delete out._ui; delete out._n;
+    return out;
   });
   const totalFees = round2(lines.reduce((s, l) => s + l.fee, 0));
   const totalBenefit = round2(lines.reduce((s, l) => s + l.benefit, 0));
   return {
     ...all, lines, totalFees, totalBenefit, outOfPocket: round2(totalFees - totalBenefit),
-    outOfPocketDef: def.outOfPocket, outOfPocketAll: all.outOfPocket, maybe: true,
-    notes: [...new Set([...all.notes, ...def.notes])],
+    outOfPocketDef: def.outOfPocket, outOfPocketProb: prob.outOfPocket, outOfPocketAll: all.outOfPocket, maybe: true,
+    notes: [...new Set([...all.notes, ...prob.notes, ...def.notes])],
   };
 }
 
@@ -2554,7 +2569,8 @@ function extrasCore(product, usage, opts = {}) {
         }
       }
       const line = { person: u.person, id: u.id, label: item.label, fee, ...r };
-      if (u.maybe) line.maybe = true;
+      if (u.lvl) line.lvl = u.lvl;
+      if (u._ui != null) { line._ui = u._ui; line._n = n; }
       // what the person's current policy pays for this service (when switching): u.old, one per service
       if (u.old?.length) line.old = u.old[Math.min(n, u.old.length - 1)];
       lines.push(line);
@@ -3227,6 +3243,7 @@ function combineSplit(a, b, needs, keepPersons = false) {
       maybe: true,
       outOfPocketDef: round2(['a', 'b'].reduce((t, k) => { const e = (k === 'a' ? a : b).extras; return t + (e ? e.outOfPocketDef ?? e.outOfPocket : 0); }, 0)),
       outOfPocketAll: round2(['a', 'b'].reduce((t, k) => { const e = (k === 'a' ? a : b).extras; return t + (e ? e.outOfPocketAll ?? e.outOfPocket : 0); }, 0)),
+      outOfPocketProb: round2(['a', 'b'].reduce((t, k) => { const e = (k === 'a' ? a : b).extras; return t + (e ? e.outOfPocketProb ?? e.outOfPocket : 0); }, 0)),
     } : {}),
     waits: { ...(b.extras?.waits || {}), ...(a.extras?.waits || {}) },
     notes: [...new Set([...(a.extras?.notes || []), ...(b.extras?.notes || [])])],
@@ -3961,21 +3978,30 @@ function renderPeople() {
   for (const b of $('people').querySelectorAll('button')) b.addEventListener('click', () => { S.person = Number(b.dataset.i); renderPeople(); renderServices(); });
 }
 
-// A service someone might need this year (a root canal, say) rather than one they definitely use: costed at half
-// weight, halfway between a year without it and a year with it.
-const isMaybe = (p, id) => !!S.maybe?.[p]?.[id] && (S.usage?.[p]?.[id] || 0) > 0;
-function setMaybe(p, id, on) {
+// How likely each service is this year: Definitely (counted in full), Probably (66%) or Maybe (33%). S.maybe[p][id] holds
+// 'p' or 'm' ('true' from older saves means Maybe). The year is costed with and without the uncertain services and
+// weighted between them (see extrasBenefits).
+const lvlOf = (p, id) => { const v = S.maybe?.[p]?.[id]; return (S.usage?.[p]?.[id] || 0) > 0 && v ? (v === 'p' ? 'p' : 'm') : ''; };
+const isMaybe = (p, id) => !!lvlOf(p, id);
+function setMaybe(p, id, lvl) {
   S.maybe = S.maybe || {};
   const m = (S.maybe[p] = S.maybe[p] || {});
-  if (on) m[id] = true; else delete m[id];
+  if (lvl === 'p' || lvl === 'm') m[id] = lvl; else delete m[id];
   if (!Object.keys(m).length) delete S.maybe[p];
 }
 const anyMaybe = () => Object.entries(S.usage || {}).some(([p, u]) => Number(p) < people().length && Object.keys(u).some((id) => isMaybe(Number(p), id)));
-const maybeSeg = (p, id) => ((S.usage?.[p]?.[id] || 0) > 0 ? `<span class="mbseg" data-mb="${id}" role="group" aria-label="How sure"><button type="button" data-v="0" aria-pressed="${!isMaybe(p, id)}">Definitely</button><button type="button" data-v="1" aria-pressed="${isMaybe(p, id)}" title="Might be needed this year: counted at half">Maybe</button></span>` : '');
+// which levels are in use: { p: true, m: true }
+const maybeLevels = () => { const o = {}; for (const [p, u] of Object.entries(S.usage || {})) if (Number(p) < people().length) for (const id of Object.keys(u)) { const l = lvlOf(Number(p), id); if (l) o[l] = true; } return o; };
+const maybeSeg = (p, id) => {
+  if (!((S.usage?.[p]?.[id] || 0) > 0)) return '';
+  const l = lvlOf(p, id);
+  const b = (v, t, tip) => `<button type="button" data-v="${v}" aria-pressed="${l === (v === '0' ? '' : v)}" title="${tip}">${t}</button>`;
+  return `<span class="mbseg" data-mb="${id}" role="group" aria-label="How likely">${b('0', 'Definitely', 'Will use it this year: counted in full')}${b('p', 'Probably', 'Likely this year: counted at 66%')}${b('m', 'Maybe', 'Might be needed this year: counted at 33%')}</span>`;
+};
 function maybeClick(e, p, after) {
   const b = e.target.closest('.mbseg button'); if (!b) return false;
   const id = b.closest('.mbseg').dataset.mb;
-  setMaybe(p, id, b.dataset.v === '1');
+  setMaybe(p, id, b.dataset.v === '0' ? '' : b.dataset.v);
   for (const x of b.closest('.mbseg').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
   after?.();
   changed();
@@ -3992,9 +4018,9 @@ function renderServices() {
     return `<details class="svc-group" ${open ? 'open' : ''}><summary>${esc(g)}<span class="ct">${ct ? ct + ' booked' : ''}</span></summary>${
       items.map((c) => {
         const n = mine[c.id] || 0;
-        return `<div class="svc"><span class="name">${esc(c.label)}<span class="mbwrap">${maybeSeg(S.person, c.id)}</span></span>
+        return `<div class="svc"><span class="name">${esc(c.label)}</span>
           <span class="stepper ${n ? 'on' : ''}"><button type="button" data-id="${c.id}" data-d="-1" aria-label="One fewer ${esc(c.label)}">−</button><output id="n-${c.id}">${n}</output><button type="button" data-id="${c.id}" data-d="1" aria-label="One more ${esc(c.label)}">+</button></span>
-          <span class="fee"><input type="number" id="fee-${c.id}" min="0" step="5" value="${S.fees[c.id] ?? c.fee}" aria-label="Fee for ${esc(c.label)}"></span></div>`;
+          <span class="fee"><input type="number" id="fee-${c.id}" min="0" step="5" value="${S.fees[c.id] ?? c.fee}" aria-label="Fee for ${esc(c.label)}"></span><span class="mbwrap">${maybeSeg(S.person, c.id)}</span></div>`;
       }).join('')}</details>`;
   }).join('');
   for (const b of $('svcs').querySelectorAll('.stepper button')) {
@@ -4002,7 +4028,7 @@ function renderServices() {
       const id = b.dataset.id;
       const u = (S.usage[S.person] = S.usage[S.person] || {});
       u[id] = Math.max(0, Math.min(99, (u[id] || 0) + Number(b.dataset.d)));
-      if (!u[id]) { delete u[id]; setMaybe(S.person, id, false); }
+      if (!u[id]) { delete u[id]; setMaybe(S.person, id, ''); }
       b.closest('.svc').querySelector('.mbwrap').innerHTML = maybeSeg(S.person, id);
       const out = $(`n-${id}`);
       out.textContent = u[id] || 0;
@@ -4381,7 +4407,7 @@ function query(preferred) {
   for (const [p, items] of Object.entries(S.usage)) {
     if (Number(p) >= nPeople) continue;
     if (Number(p) >= kidStart() && !kidsCovered()) continue; // children aren't on a single/couple policy: costed separately
-    for (const [id, count] of Object.entries(items)) usage.push({ person: Number(p), id, count, fee: S.fees[id], ...(isMaybe(Number(p), id) ? { maybe: true } : {}) });
+    for (const [id, count] of Object.entries(items)) usage.push({ person: Number(p), id, count, fee: S.fees[id], ...(lvlOf(Number(p), id) ? { lvl: lvlOf(Number(p), id) } : {}) });
   }
   psychOnMedicare(usage);
   oldBenefitsInto(usage, preferred);
@@ -4659,7 +4685,7 @@ async function compute() {
     // ranked on Year 1: options near the top that the normal ranking didn't pair need their from-year-2 figure too
     if (rankY1) { const nq = query(S.preferred); for (const r of list.slice(0, 120)) if (!ongoing.has(keyOf(r))) ongoing.set(keyOf(r), repricedTotal(r, nq, false)); }
     // What if usage is lighter or heavier? Re-rank (on the same basis) and see where the top options land.
-    const scaled = (f, round) => { const q = query(S.preferred); q.firstYear = rankY1; q.usage = q.usage.map((u) => (u.maybe ? u : { ...u, count: round(u.count * f) })).filter((u) => u.count > 0); return q; };
+    const scaled = (f, round) => { const q = query(S.preferred); q.firstYear = rankY1; q.usage = q.usage.map((u) => (u.lvl ? u : { ...u, count: round(u.count * f) })).filter((u) => u.count > 0); return q; };
     const lo = rankAll(scaled(0.5, Math.floor));
     const hi = rankAll(scaled(1.5, Math.ceil));
     const pos = (l) => new Map(l.map((r, i) => [keyOf(r), { total: r.total, rank: i + 1 }]));
@@ -4687,7 +4713,7 @@ async function compute() {
     // "maybe" services: the cheapest option in a year without them, and in a year with them
     maybeLead = null;
     if (anyMaybe() && !rankY1) {
-      const mq = (withThem) => { const q = query(S.preferred); q.usage = withThem ? q.usage.map(({ maybe, ...u }) => u) : q.usage.filter((u) => !u.maybe); return q; };
+      const mq = (withThem) => { const q = query(S.preferred); q.usage = withThem ? q.usage.map(({ lvl, ...u }) => u) : q.usage.filter((u) => !u.lvl); return q; };
       const d0 = rankAll(mq(false))[0], a0 = rankAll(mq(true))[0];
       if (d0 && a0) maybeLead = { def: { r: d0, t: d0.total }, all: { r: a0, t: a0.total } };
     }
@@ -8026,8 +8052,9 @@ function settingsText() {
     const nm = (id) => (CATALOGUE.find((c) => c.id === id)?.label || id).replace(/ \(\d+\)$/, '');
     const per = Object.entries(S.usage || {}).filter(([k, u]) => Number(k) < ps.length && Object.values(u).some((v) => v > 0)).map(([k, u]) => {
       const i = Number(k), ids = Object.keys(u).filter((id) => u[id] > 0);
-      const sure = ids.filter((id) => !isMaybe(i, id)).map((id) => `${nm(id)} ×${u[id]}`), maybe = ids.filter((id) => isMaybe(i, id)).map((id) => `${nm(id)} ×${u[id]}`);
-      return `${who(i)}: ${sure.join(', ') || 'nothing definite'}${maybe.length ? `; maybe (counted at half): ${maybe.join(', ')}` : ''}`;
+      const at = (l) => ids.filter((id) => lvlOf(i, id) === l).map((id) => `${nm(id)} ×${u[id]}`);
+      const sure = at(''), prob = at('p'), maybe = at('m');
+      return `${who(i)}: ${sure.join(', ') || 'nothing definite'}${prob.length ? `; probably (counted at 66%): ${prob.join(', ')}` : ''}${maybe.length ? `; maybe (counted at 33%): ${maybe.join(', ')}` : ''}`;
     });
     if (!per.length) return 'Extras: no services entered';
     const fees = Object.entries(S.fees || {}).filter(([id, v]) => v !== '' && v != null && Number(v) !== CATALOGUE.find((c) => c.id === id)?.fee).map(([id, v]) => `${nm(id)} ${fmt(Number(v))}`);
@@ -9462,7 +9489,7 @@ const GUIDE_STEPS = [
           const ct = items.reduce((s, c) => s + (mine[c.id] || 0), 0);
           return `<details class="gsvcg"${ct ? ' open' : ''}><summary><span>${esc(g)}</span>${ct ? `<span class="gbadge">${ct}</span>` : ''}</summary>${items.map((c) => {
             const n = mine[c.id] || 0;
-            return `<div class="gsvc${n ? ' on' : ''}"><span class="gsn">${esc(c.label)}<span class="mbwrap">${maybeSeg(G.xp, c.id)}</span></span><div class="gstep sm" data-svc="${c.id}"><button type="button" data-d="-1" aria-label="One fewer">−</button><output>${n}</output><button type="button" data-d="1" aria-label="One more">+</button></div><div class="gmoney sm"><span>$</span><input type="number" min="0" step="5" data-fee="${c.id}" value="${S.fees[c.id] ?? c.fee}" aria-label="Fee for ${esc(c.label)}"></div></div>`;
+            return `<div class="gsvc${n ? ' on' : ''}"><span class="gsn">${esc(c.label)}</span><div class="gstep sm" data-svc="${c.id}"><button type="button" data-d="-1" aria-label="One fewer">−</button><output>${n}</output><button type="button" data-d="1" aria-label="One more">+</button></div><div class="gmoney sm"><span>$</span><input type="number" min="0" step="5" data-fee="${c.id}" value="${S.fees[c.id] ?? c.fee}" aria-label="Fee for ${esc(c.label)}"></div><span class="mbwrap">${maybeSeg(G.xp, c.id)}</span></div>`;
           }).join('')}</details>`;
         }).join('')}</div><small class="gnote">Fees are typical prices; change them to what your providers charge.</small></div>`;
     },
@@ -9480,7 +9507,7 @@ const GUIDE_STEPS = [
         const id = s.dataset.svc;
         const u = (S.usage[G.xp] = S.usage[G.xp] || {});
         u[id] = Math.max(0, Math.min(99, (u[id] || 0) + Number(b.dataset.d)));
-        if (!u[id]) { delete u[id]; setMaybe(G.xp, id, false); }
+        if (!u[id]) { delete u[id]; setMaybe(G.xp, id, ''); }
         S.example = false;
         s.closest('.gsvc').querySelector('.mbwrap').innerHTML = maybeSeg(G.xp, id);
         s.querySelector('output').textContent = u[id] || 0;
@@ -10114,7 +10141,7 @@ function maybeTotals(r) {
   if (!e?.maybe) return { def: r.total, all: r.total };
   return { def: r.total - e.outOfPocket + e.outOfPocketDef, all: r.total - e.outOfPocket + e.outOfPocketAll };
 }
-// "a root canal", "root canals and crowns", "the maybes"
+// "a root canal", "root canals and crowns", "the probables and maybes"
 function maybeWhat() {
   const by = new Map();
   for (const [p, u] of Object.entries(S.usage || {})) {
@@ -10122,7 +10149,7 @@ function maybeWhat() {
     for (const [id, n] of Object.entries(u)) if (isMaybe(Number(p), id)) { const k = lc1(svcShort(id)); by.set(k, (by.get(k) || 0) + n); }
   }
   if (!by.size) return '';
-  if (by.size > 2) return 'the maybes';
+  if (by.size > 2) { const lv = maybeLevels(); return lv.p && lv.m ? 'the probables and maybes' : lv.p ? 'the probables' : 'the maybes'; }
   return [...by].map(([k, n]) => (n === 1 && /[^s]s$/.test(k) && !/glasses|lenses|aids|programs|prescriptions|vaccinations|orthotics/.test(k) ? `a ${k.slice(0, -1)}` : k)).join(' and ');
 }
 // the cheapest option in a year without the maybes, and in a year with them: ranked on their own in compute (the
@@ -10153,7 +10180,8 @@ function maybeRankLine(r) {
     const bits = [];
     if (!topD) bits.push(`Without ${it}: ${on(L.def.r)} is ${fmt(rd(t.def, L.def.t))} cheaper.`);
     if (!topA) bits.push(`With ${it}: ${on(L.all.r)} is ${fmt(rd(t.all, L.all.t))} cheaper.`);
-    return `Best balance, counting ${what} at half. ${bits.join(' ')}`;
+    const lv = maybeLevels();
+    return `Best balance, ${lv.p && lv.m ? `weighting ${what} by how likely they are` : `counting ${what} at ${lv.p ? '66%' : '33%'}`}. ${bits.join(' ')}`;
   }
   const b0 = maybeTotals(list[0]);
   if (topA && !topD) return `Cheapest of all with ${what} (${fmt(rd(b0.all, t.all))} less than Option #1)`;
@@ -10546,7 +10574,7 @@ const FACT_LABEL = { xval: 'Extras', first: 'Waiting periods', self: 'Compared w
 let mustShown = [];
 function mustCover() {
   if (S.want === 'H') return [];
-  return [...new Set(query(S.preferred).usage.filter((u) => u.count > 0 && !u.maybe && (u.fee ?? CATALOGUE.find((c) => c.id === u.id)?.fee ?? 0) >= 1000).map((u) => u.id))];
+  return [...new Set(query(S.preferred).usage.filter((u) => u.count > 0 && !u.lvl && (u.fee ?? CATALOGUE.find((c) => c.id === u.id)?.fee ?? 0) >= 1000).map((u) => u.id))];
 }
 // Big-ticket services entered (a fee of $1,000+, e.g. braces): whether this option pays for them, and when.
 function bigItems() { return (lastList[0]?.extras?.lines || []).filter((l) => l.fee >= 1000).map((l) => l.id).filter((x, i, a) => a.indexOf(x) === i); }
