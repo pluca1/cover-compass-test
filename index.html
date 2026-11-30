@@ -278,7 +278,13 @@ details.group[open] > summary::after { transform: rotate(90deg); }
 .trkswitch { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--ink, #1f2937); cursor: pointer; }
 .trkswitch input { width: 16px; height: 16px; accent-color: #1f7a4d; }
 .rectarget .rt-row { display: grid; gap: 2px; margin: 8px 0 4px; }
-.rectarget .rt-row > label { font-weight: 600; font-size: 14px; }
+.rectarget .rt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rectarget .rt-head > label { font-weight: 600; font-size: 14px; }
+.rectarget .rt-step { display: inline-flex; gap: 6px; }
+.rectarget .rt-step button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface, #fff); color: var(--accent, #1f7a4d); font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer; padding: 0; }
+.rectarget .rt-step button:hover:not(:disabled) { border-color: var(--accent, #1f7a4d); }
+.rectarget .rt-step button:disabled { opacity: .35; cursor: default; }
+.rectarget .rt-sliders.off { opacity: .45; filter: grayscale(1); }
 .rectarget input[type=range] { width: 100%; accent-color: #1f7a4d; margin: 2px 0 0; }
 .rectarget .rt-ticks { position: relative; height: 16px; margin: 0 8px; font-size: 11px; color: #6b7280; line-height: 1.2; }
 .rectarget .rt-ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
@@ -1689,16 +1695,19 @@ table.rest .domtag { display: block; margin-top: 3px; font-size: 11.5px; font-we
 
       <div class="sec rectarget" id="rectarget-sec">
         <h2>Fund track record</h2>
-        <span class="hint">The share of members' hospital bills a fund covers, and of doctors' services it pays with no gap, in your state. Each starts 4% below the median of all funds (the median is marked); move it in 2% steps, or to <b>Any</b> to ignore that figure. The coloured dots compare each fund with these levels, and you can choose to compare only funds that meet them.</span>
-        <div class="rt-row"><label for="rtHosp">Hospital bills covered</label>
+        <span class="hint">The share of members' hospital bills a fund covers, and of doctors' services it pays with no gap, in your state.</span>
+        <label class="toggle"><input type="checkbox" id="rtSwitch"><span><span class="lbl">Consider fund track records</span><br><span class="hint">Only compare funds whose figures are at or above the levels below (your existing cover is always shown).</span></span></label>
+        <div class="rt-sliders" id="rt-sliders">
+        <div class="rt-row"><div class="rt-head"><label for="rtHosp">Hospital bills covered</label><span class="rt-step"><button type="button" data-rt="hosp" data-d="-1" aria-label="Lower the hospital bills level">−</button><button type="button" data-rt="hosp" data-d="1" aria-label="Raise the hospital bills level">+</button></span></div>
           <input type="range" id="rtHosp" min="80" max="96" step="2" aria-describedby="rtHosp-out">
           <div class="rt-ticks" id="rtHosp-ticks" aria-hidden="true"></div>
           <span class="hint rt-out" id="rtHosp-out"></span></div>
-        <div class="rt-row"><label for="rtNogap">No-gap doctors</label>
+        <div class="rt-row"><div class="rt-head"><label for="rtNogap">No-gap doctors</label><span class="rt-step"><button type="button" data-rt="nogap" data-d="-1" aria-label="Lower the no-gap doctors level">−</button><button type="button" data-rt="nogap" data-d="1" aria-label="Raise the no-gap doctors level">+</button></span></div>
           <input type="range" id="rtNogap" min="80" max="96" step="2" aria-describedby="rtNogap-out">
           <div class="rt-ticks" id="rtNogap-ticks" aria-hidden="true"></div>
           <span class="hint rt-out" id="rtNogap-out"></span></div>
-        <label class="toggle"><input type="checkbox" id="rtSwitch"><span class="hint"><b>Only compare funds that meet these levels</b> (both figures at or above the levels set; your existing cover is always shown)</span></label>
+        <span class="hint">Each starts 4% below the median of funds (marked); move it in 2% steps, or to <b>Any</b> to ignore that figure.</span>
+        </div>
       </div>
 
       <div class="sec" id="amb-sec">
@@ -3537,7 +3546,18 @@ function initForm() {
     $(id).addEventListener('input', (e) => { const v = Number(e.target.value), g = recGrid(k); S.recMin = { ...(S.recMin || {}), [k]: g?.any != null && v <= g.any ? 'any' : g && v === g.def ? null : v }; renderRecTarget(); });
     $(id).addEventListener('change', () => changed());
   }
-  $('rtSwitch').addEventListener('change', (e) => { S.recFilter = e.target.checked; changed(); });
+  $('rtSwitch').addEventListener('change', (e) => { S.recFilter = e.target.checked; renderRecTarget(); changed(); });
+  // − and +: one 2% step (below the lowest level is Any)
+  $('rt-sliders').addEventListener('click', (e) => {
+    const bt = e.target.closest('[data-rt]');
+    if (!bt || !S.recFilter) return;
+    const k = bt.dataset.rt, g = recGrid(k);
+    if (!g) return;
+    const lo = g.any ?? g.lo, cur = recAny(k) ? lo : recLevel(k);
+    const v = Math.min(g.hi, Math.max(lo, cur + 2 * Number(bt.dataset.d)));
+    S.recMin = { ...(S.recMin || {}), [k]: g.any != null && v <= g.any ? 'any' : v === g.def ? null : v };
+    renderRecTarget(); changed();
+  });
   statsReady.then(renderRecTarget);
   renderPopt();
   $('cats').innerHTML = Object.entries(HOSPITAL_CATS).sort((a, b) => a[1].localeCompare(b[1]))
@@ -3618,16 +3638,21 @@ function renderRecTarget() {
   if (!sec) return;
   sec.hidden = !fundStats || S.want === 'E';
   if (sec.hidden) return;
+  // off: the sliders are greyed out and read Any (the levels set are kept for when it's turned on again)
+  const on = !!S.recFilter;
+  $('rt-sliders').classList.toggle('off', !on);
+  $('rt-sliders').inert = !on;
   for (const [id, k, what] of [['rtHosp', 'hosp', "of members' hospital bills covered"], ['rtNogap', 'nogap', "of doctors' services with no gap"]]) {
     const g = recGrid(k);
     if (!g) continue;
-    const el = $(id), any = recAny(k), v = recLevel(k), lo = g.any ?? g.lo;
-    el.min = String(lo); el.max = String(g.hi); el.step = '2'; el.value = String(any ? g.any : v);
+    const el = $(id), any = !on || recAny(k), v = recLevel(k), lo = g.any ?? g.lo;
+    for (const bt of document.querySelectorAll(`[data-rt="${k}"]`)) bt.disabled = !on || (bt.dataset.d === '1' ? !any && v >= g.hi : any || (g.any == null && v <= g.lo));
+    el.min = String(lo); el.max = String(g.hi); el.step = '2'; el.value = String(any ? lo : v);
     el.setAttribute('aria-valuetext', any ? 'Any' : `At least ${v}%`);
     // the ends and the median: an end label too close to the median is left out so they don't run together
     const f = (g.med - lo) / Math.max(2, g.hi - lo);
     $(`${id}-ticks`).innerHTML = `${f > 0.22 ? `<span class="lo">${g.any != null ? 'Any' : `${g.lo}%`}</span>` : ''}<span class="med" style="left:${(f * 100).toFixed(1)}%${f > 0.78 ? ';transform:translateX(-100%)' : f < 0.22 ? ';transform:none' : ''}">Median ${g.med}%</span>${f < 0.78 ? `<span class="hi">${g.hi}%</span>` : ''}`;
-    $(`${id}-out`).innerHTML = any ? `<b>Any</b>: ${what.replace(/^of /, '')} not used (median ${g.med}%)` : `<b>At least ${v}%</b> ${what}${v === g.med ? ` (the median of funds in ${esc(S.stateCode)})` : ` (median ${g.med}%${v === g.def && S.recMin?.[k] == null ? `; the default is ${Math.abs(TRACK_FILTER.defaultOffset)} below it` : ''})`}`;
+    $(`${id}-out`).innerHTML = !on ? `<b>Any</b> (median ${g.med}%)` : any ? `<b>Any</b>: ${what.replace(/^of /, '')} not used (median ${g.med}%)` : `<b>At least ${v}%</b> ${what}${v === g.med ? ` (the median of funds in ${esc(S.stateCode)})` : ` (median ${g.med}%${v === g.def && S.recMin?.[k] == null ? `; the default is ${Math.abs(TRACK_FILTER.defaultOffset)} below it` : ''})`}`;
   }
   $('rtSwitch').checked = !!S.recFilter;
 }
