@@ -7005,17 +7005,22 @@ function alignCards() {
   // boxes all the size of the largest
   const cds = cards.map((c) => c.querySelector('.coverdiff'));
   if (cds.filter(Boolean).length > 1) {
-    for (const [sel, cls] of [[':scope > .newcov', 'gain newcov'], [':scope > .lose', 'lose'], [':scope > .gain:not(.newcov)', 'gain']]) {
+    const secs = [[':scope > .newcov', 'gain newcov'], [':scope > .lose', 'lose'], [':scope > .gain:not(.newcov)', 'gain']];
+    const has = (d, k) => !!d?.querySelector(secs[k][0]);
+    secs.forEach(([sel, cls], k) => {
       const els = cds.map((d) => d?.querySelector(sel));
-      if (!els.some(Boolean)) continue;
+      if (!els.some(Boolean)) return;
       cds.forEach((d, i) => {
         if (!d || els[i]) return;
+        // a space only where it lines up a later section with a card that has both (otherwise the card's own
+        // section starts at the top of its box)
+        if (!secs.some((_, j) => j > k && has(d, j) && cds.some((o, m) => m !== i && has(o, k) && has(o, j)))) return;
         const ph = document.createElement('div'); ph.className = `${cls} cdph`; ph.setAttribute('aria-hidden', 'true');
         if (cls === 'gain') d.append(ph); else if (cls === 'lose') { const n = d.querySelector(':scope > .newcov'); if (n) n.after(ph); else d.prepend(ph); } else d.prepend(ph);
         els[i] = ph;
       });
-      same(els);
-    }
+      if (els.filter(Boolean).length > 1) same(els);
+    });
     same(cds);
   }
 }
