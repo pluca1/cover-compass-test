@@ -438,6 +438,8 @@ table.sbs td .pline .pv > details, table.sbs td .pline .pv > details > summary {
 .wlist .wlen { grid-column: 3; font-weight: 600; white-space: nowrap; }
 .wlist .wi.cost .wlen { color: var(--bad); }
 .wlist .wwhen { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; }
+.wlist .wwho { min-width: 4.6em; color: var(--muted); }
+.wlist .wi:has(.wwho) .wwhen { grid-column: 2 / -1; }
 .wtip { margin-top: 6px; font-size: 11.5px; color: var(--muted); }
 .fact dt .info { margin-left: 4px; vertical-align: 1px; }
 .fact dd { margin: 0; font-weight: 700; text-align: right; flex: 0 1 auto; max-width: 62%; }
@@ -10867,10 +10869,12 @@ function waitsBlock(r, ws, hw, tip, note, free) {
   // the count only: the Year 1 cost is in the savings banner's Year 1 box
   const sum = `${n} wait${n === 1 ? '' : 's'}`;
   const when = (x) => (x.cost ? `to ${fromDate(x.w)}` : x.pre ? 'served before braces start' : x.nox ? `to ${fromDate(x.w)} · no extra cost here` : x.timed ? `buy from ${fromDate(x.w)}` : `book from ${fromDate(x.w)}`);
+  const anyWho = r.split && ws.some((x) => x.who != null);
   const li = (cls, who, what, len, sub) => `<li class="wi${cls ? ` ${cls}` : ''}">${who ? `<span class="wwho">${who}</span>` : ''}<span class="wwhat">${what}</span>${len ? `<span class="wlen">${len}</span>` : ''}${sub ? `<span class="wwhen">${sub}</span>` : ''}</li>`;
   const items = [
-    ...ws.map((x) => li(x.cost ? 'cost' : '', x.who != null && r.split ? (x.who === 0 ? 'You:' : 'Partner:') : '', `${esc(x.g)}${x.up ? ' <span class="wup">higher benefit</span>' : ''}`, mths(x.w), '')),
-    ...hw.map((t) => { const m = String(t).match(/^([^:]+):\s*(\d+)[\u2011-]month wait,?\s*(.*)$/); return m ? li('hosp', '', esc(m[1]), mths(m[2]), esc(m[3].replace(/^\(|\)$/g, ''))) : li('hosp', '', esc(t), '', ''); }),
+    // the who in a column of its own (names line up underneath each other); the reason under the name
+    ...ws.map((x) => li(x.cost ? 'cost' : '', anyWho ? (x.who != null ? (x.who === 0 ? 'You:' : 'Partner:') : '&nbsp;') : '', esc(x.g), mths(x.w), x.up ? 'higher benefit' : '')),
+    ...hw.map((t) => { const m = String(t).match(/^([^:]+):\s*(\d+)[\u2011-]month wait,?\s*(.*)$/); return m ? li('hosp', anyWho ? '&nbsp;' : '', esc(m[1]), mths(m[2]), esc(m[3].replace(/^\(|\)$/g, ''))) : li('hosp', anyWho ? '&nbsp;' : '', esc(t), '', ''); }),
   ];
   return `<details class="wsum" data-row="card-waits"><summary><span class="wlab">Waiting periods</span><span class="wsumv">${sum}</span></summary><div class="wbody"><ul class="wlist">${items.join('')}</ul>${tip ? `<div class="wtip">About waiting periods${tip}</div>` : ''}</div></details>`;
 }
