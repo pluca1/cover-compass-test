@@ -846,6 +846,9 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 .altwhy.bronze { background: var(--bronze-soft); }
 .altwhy.cur { margin-bottom: 6px; }
 .altwhy.first { background: var(--accent-soft); }
+.cardstand .critlist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.cardstand .whymore { margin-top: 4px; }
+.cardstand b.sub { font-size: 12.5px; color: var(--fg); }
 .sblock:has(.sb-line) .sb-cost { margin-top: 6px; padding-top: 6px; border-top: 1.5px dotted color-mix(in srgb, var(--muted) 55%, transparent); }
 table.sbs tr.sub.subhead td, table.sbs tr.sub.subhead td:first-child { background: var(--surface-2); position: static; width: auto; }
 .cardwhy .mbnote { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--warn); line-height: 1.45; }
@@ -6254,13 +6257,14 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
   // the same parts in the same order on every card, each level with the cards beside it: why it's here, why it
   // stands out, then the warnings
   const why = cb.why;
-  const stand = (() => { const w = whyLine(r, topNow); return w ? `<div class="whyline">${w}</div>` : ''; })() + (cb.whyMore || '');
+  // "Important details": what's good about it (ticks), then the warnings, under one heading
+  const ticks = (() => { const w = whyLine(r, topNow); return w ? w.replace(/^<b>Why it stands out<\/b>/, '') : ''; })();
+  const stand = ticks || crit.length || cb.whyMore ? `<div class="whyline"><b>Important details</b>${ticks}${(cb.whyMore || '').replace(/<b>Also buys<\/b>/, '<b class="sub">Also buys</b>')}${crit.length ? `<div class="critlist">${crit.join('')}</div>` : ''}</div>` : '';
   return `<article class="panel card ${i === 0 ? 'first' : 'compact'}" data-num="#${lastList.indexOf(r) + 1}">
     ${cb.top}
     <div class="head"><div><div class="fund">${r.split ? 'Separate policies for each of you' : r.mixed ? 'Hospital and extras · 2 funds' : r.products.length > 1 ? 'Hospital and extras · 1 fund' : 'One policy'}${ambFundTag(r)}</div>${r.split ? splitBlocks(r) : oneBlock(r)}</div></div>
     ${why}
     <div class="cardstand">${stand}</div>
-    <div class="cardcrit">${crit.join('')}</div>
     <details class="more cardx" data-row="card-x"><summary>More details</summary><div class="cardxin">
     <div class="price">
     ${cardFacts(r, other, vsSelf)}</div>
@@ -7167,7 +7171,7 @@ function splitBlocks(r) {
     return `<div class="sblock${w.tone ? ` tone-${w.tone}` : w.note ? ' needs' : ''}">
       <div class="sb-who">${w.title}${x.products.some((p) => p.cv === 'SP') ? ` <b class="kidtag">+${S.kids} ${S.kids === 1 ? 'child' : 'children'}</b>` : ''}</div>
       <div class="sb-name">${x.products.length ? policiesHtml(x.products, x) : 'No cover'}</div>
-      <div class="sb-cost"><b>${fmtc(x.premium.net / 12)}</b>/mth${rebateNote(x)}<br>${S.want === 'HE' && x.products.length && !x.products.some((p) => p.k !== 'H') ? r.currentSplit ? 'No extras<br>' : `No extras: ${usesExtras(i) ? `cheaper for ${i === 0 ? 'you' : 'your partner'} to pay for services directly` : `no services entered for ${i === 0 ? 'you' : 'your partner'}`}<br>` : ''}${!x.products.length ? 'Services paid in full' : x.products.some((p) => p.cv === 'SP') ? `Covers ${i === 0 ? 'you' : 'your partner'} + ${S.kids === 1 ? 'child' : 'children'}` : ''}</div>
+      <div class="sb-cost"><b>${fmtc(x.premium.net / 12)}</b>/mth${rebateNote(x)}${S.want === 'HE' && x.products.length && !x.products.some((p) => p.k !== 'H') ? r.currentSplit ? '<br>No extras' : `<br>No extras: ${usesExtras(i) ? `cheaper for ${i === 0 ? 'you' : 'your partner'} to pay for services directly` : `no services entered for ${i === 0 ? 'you' : 'your partner'}`}` : ''}${!x.products.length ? '<br>Services paid in full' : ''}</div>
     </div>`;
   }).join('')}${ambLine(r)}</div>`;
 }
@@ -10694,7 +10698,7 @@ function oneBlock(r) {
   return `<div class="sblocks"><div class="sblock one">
     <div class="sb-who">${esc(type)}</div>
     <h3 class="sb-name">${nameHtml(r)}</h3>
-    <div class="sb-cost"><b>${fmtc(r.premium.net / 12)}</b>/mth${rebateNote(r)}${who ? `<br>Covers ${esc(who)}` : ''}</div>
+    <div class="sb-cost"><b>${fmtc(r.premium.net / 12)}</b>/mth${rebateNote(r)}${/\(not /.test(who) ? `<br>Doesn't cover ${S.kids === 1 ? 'your child' : 'your children'}` : ''}</div>
   </div>${ambLine(r)}</div>`;
 }
 
