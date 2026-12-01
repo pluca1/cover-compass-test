@@ -854,6 +854,9 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 .altwhy.bronze { background: var(--bronze-soft); }
 .altwhy.cur { margin-bottom: 6px; }
 .altwhy.first { background: var(--accent-soft); }
+.savebadge .annual .nwr { display: inline; }
+.savebadge span.annual { font-size: 12px !important; }
+.savebadge .annual .incw { font-style: normal; font-size: 11px; }
 .tophead h2 .topsub { font-family: var(--font-body, inherit); font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 6px; }
 .top3 + .scenbar { margin-top: 14px; }
 .pnote.rec .recv { display: block; font-weight: 600; color: var(--fg); }
@@ -10612,7 +10615,7 @@ function cardBadges(r) {
   const rank = ix <= 0 ? (list.length === 1 ? 'The only option that fits' : `Lowest total cost of ${n} options`) : (() => { const d = rd(r.total, list[0].total); const why = simplerPick && r === simplerPick.r ? ' but simpler' : upPick && r === upPick.r ? ' but an upgrade' : ''; return `${d >= 1 ? `${fmt(d)}${rankY1 ? ' more in Year 1 than Option #1' : '/yr more than Option #1'}${why}` : d <= -1 ? `${fmt(-d)} less in total than Option #1` : 'The same total cost as Option #1'}`; })();
   const mrl = maybeRankLine(r);
   const incWhat = S.want === 'H' ? '(premium + excess)' : '(premium + services)';
-  const totLine = (cls = '') => `<span class="annual${cls}">${rankY1 ? 'Year 1 cost' : 'Annual cost'}: <b>${fmt(r.total)}</b> ${incWhat}${curNow && r !== curNow && !isCurrentCover(r) ? ` <span class="nwr">vs <b>${fmt(curNow.total)}</b> ${noCoverNow ? 'with no cover' : 'now'}</span>` : ''}</span>`;
+  const totLine = (cls = '') => `<span class="annual${cls}">${rankY1 ? 'Year 1 cost' : 'Annual cost'}: <b>${fmt(r.total)}</b> <i class="incw">${incWhat}</i>${curNow && r !== curNow && !isCurrentCover(r) ? ` <span class="nwr">vs <b>${fmt(curNow.total)}</b> ${noCoverNow ? 'with no cover' : 'now'}</span>` : ''}</span>`;
   const sb0 = saveBadge(r);
   // the rank and the probables/maybes line go in the card's "Why it's here" box
   const mrlP = mrl ? `<p class="mbnote">${mrl.replace(/([^.])$/, '$1.')}</p>` : '';
