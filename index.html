@@ -8324,7 +8324,7 @@ function yearsHead(c, r) {
   const fig = (v, sfx, info) => `<span class="nw"><b>${fmt(v)}</b> ${sfx}${info || ''}</span>`;
   // the headline gives the yearly saving once the waits are served; the boxes below give each year, each with its "i"
   const head = (info) => (s2 >= 1 ? `<b>${fmt(s2)}</b>/yr` : fig(s1h, 'in Year 1', ' ' + info));
-  const nowLbl = c.products.length ? 'What you pay now' : 'With no cover';
+  const nowLbl = c.products.length ? 'What you pay now (premiums + services)' : 'With no cover';
   const whyY1 = y1 > y2 ? `Year 1 costs more because services you use during a new waiting period pay nothing${curNow?.products?.length ? ' (or only what your current cover pays, where it already covers them)' : ''}.` : '';
   // each year's tile: the saving and its share of what you pay now, with the sums behind it in an "i"
   const tileInfo = (lbl, sv, tot, yr1) => `<span class="info" tabindex="0" role="button" aria-label="How the ${lbl} saving is worked out">i<span class="tip savetip"><span class="trow">${nowLbl}<b>${fmt(c.total)}</b></span><span class="trow">With Option #1, ${yr1 ? 'in Year 1' : 'a year from Year 2'}<b>−${fmt(tot)}</b></span><span class="tsec tot"><span class="trow"><b>${sv >= 0 ? 'Saving' : 'Costs more'}</b><b>${fmt(Math.abs(sv))}</b></span></span>${yr1 ? (whyY1 ? `<small>${whyY1}</small>` : '') : '<small>Once the waiting periods are served.</small>'}</span></span>`;
