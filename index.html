@@ -1261,9 +1261,11 @@ details.cardx > summary { font-size: 14px; padding: 8px 0 2px; border-top: 1px s
 .bigsave .info { vertical-align: middle; margin-left: 4px; }
 .info .savetip { width: 300px; }
 .info .savetip .trow { padding: 1px 0; }
-.info .savetip .trow.nwr { white-space: nowrap; gap: 3px; }
+.info .savetip .trow.nwr { white-space: nowrap; gap: 3px; align-items: baseline; }
+.info .savetip .trow b:last-child { font-variant-numeric: tabular-nums; }
 .info .savetip .trow.nwr b:last-child { padding-left: 8px; }
 .info .savetip .tsm { font-size: 11px; color: var(--muted); }
+.info .savetip.yrtip { width: 340px; max-width: calc(100vw - 24px); }
 .info .savetip .tsec { display: block; margin: 8px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .info .savetip .tsec:first-child { margin-top: 0; }
 .info .savetip .tsec.tot { border-top: 1px solid var(--line); padding-top: 6px; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--fg); }
@@ -8330,7 +8332,7 @@ function yearsHead(c, r) {
   const nowLbl = c.products.length ? 'What you pay now <span class="tsm">(premiums + services)</span>' : 'With no cover';
   const whyY1 = y1 > y2 ? `Year 1 costs more because services you use during a new waiting period pay nothing${curNow?.products?.length ? ' (or only what your current cover pays, where it already covers them)' : ''}.` : '';
   // each year's tile: the saving and its share of what you pay now, with the sums behind it in an "i"
-  const tileInfo = (lbl, sv, tot, yr1) => `<span class="info" tabindex="0" role="button" aria-label="How the ${lbl} saving is worked out">i<span class="tip savetip"><span class="trow nwr">${nowLbl}<b>${fmt(c.total)}</b></span><span class="trow">With Option #1, ${yr1 ? 'in Year 1' : 'a year from Year 2'}<b>−${fmt(tot)}</b></span><span class="tsec tot"><span class="trow"><b>${sv >= 0 ? 'Saving' : 'Costs more'}</b><b>${fmt(Math.abs(sv))}</b></span></span>${yr1 ? (whyY1 ? `<small>${whyY1}</small>` : '') : '<small>Once the waiting periods are served.</small>'}</span></span>`;
+  const tileInfo = (lbl, sv, tot, yr1) => `<span class="info" tabindex="0" role="button" aria-label="How the ${lbl} saving is worked out">i<span class="tip savetip yrtip"><span class="trow nwr">${nowLbl}<b>${fmt(c.total)}</b></span><span class="trow nwr">Option #1 cost <span class="tsm">(premiums + services)</span><b>−${fmt(tot)}</b></span><span class="tsec tot"><span class="trow"><b>${sv >= 0 ? 'Saving' : 'Costs more'}</b><b>${fmt(Math.abs(sv))}</b></span></span>${yr1 ? (whyY1 ? `<small>${whyY1}</small>` : '') : '<small>Once the waiting periods are served.</small>'}</span></span>`;
   const col = (lbl, sv, tot, yr1) => `<div class="yrc"><span class="yl">${lbl}${yr1 ? '' : ' <span class="yls">(after waiting periods served)</span>'}</span>${sv >= 1 ? `<b>Save ${fmt(sv)}${c.total > 0 && (100 * sv) / c.total >= 0.5 ? ` or ${Math.round((100 * sv) / c.total)}%` : ''}</b>` : sv <= -1 ? `<b class="cost">${fmt(-sv)} more</b>` : '<b>Same</b>'} ${tileInfo(lbl, sv, tot, yr1)}${sv <= -1 ? `<span class="ys">than ${vs}</span>` : ''}</div>`;
   // how long Option #1's lower later years take to make up its dearer first year
   const catchUp = alt1 && alt1.x.total > r.total + 0.5 ? (y1 - alt1.f) / (alt1.x.total - r.total) : null;
