@@ -525,6 +525,7 @@ table.bd td .hint { display: block; font-size: 12px; }
 .bigsave .yrc b { font-size: 20px; color: var(--good); }
 .bigsave .yrc b.cost { color: var(--bad); }
 .bigsave .yrc .ys { display: block; font-size: 12px; color: var(--muted); }
+.bigsave .yrc .yl .yls { text-transform: none; letter-spacing: 0; font-weight: 600; }
 .savebadge .yr1 { margin-top: 3px; color: var(--warn); opacity: 1; font-weight: 600; }
 .cardtot .yr1 { font-size: 12px; font-weight: 600; color: var(--warn); }
 .bigsave.same { background: var(--surface-2); color: var(--fg); font-size: 15px; }
@@ -8321,14 +8322,13 @@ function yearsHead(c, r) {
   const alt1 = y1b && y1b.f < y1 - 0.5 && c.total - y1b.f >= 1 ? y1b : null;
   const s1h = alt1 ? c.total - alt1.f : s1;
   const fig = (v, sfx, info) => `<span class="nw"><b>${fmt(v)}</b> ${sfx}${info || ''}</span>`;
-  const served = (info) => ` <span class="nw sm">(after waiting periods served) ${info}</span>`;
-  const head = (info) => (s1h >= 1 && s2 >= 1 ? `${fig(s1h, 'in Year 1')} <span class="nw">and</span> ${fig(s2, 'a year from Year 2')}${served(info)}`
-    : s2 >= 1 ? `${fig(s2, 'a year from Year 2')}${served(info)}` : fig(s1h, 'in Year 1', ' ' + info));
+  // the headline gives the yearly saving once the waits are served; the boxes below give each year, each with its "i"
+  const head = (info) => (s2 >= 1 ? `<b>${fmt(s2)}</b>/yr` : fig(s1h, 'in Year 1', ' ' + info));
   const nowLbl = c.products.length ? 'What you pay now' : 'With no cover';
   const whyY1 = y1 > y2 ? `Year 1 costs more because services you use during a new waiting period pay nothing${curNow?.products?.length ? ' (or only what your current cover pays, where it already covers them)' : ''}.` : '';
   // each year's tile: the saving and its share of what you pay now, with the sums behind it in an "i"
   const tileInfo = (lbl, sv, tot, yr1) => `<span class="info" tabindex="0" role="button" aria-label="How the ${lbl} saving is worked out">i<span class="tip savetip"><span class="trow">${nowLbl}<b>${fmt(c.total)}</b></span><span class="trow">With Option #1, ${yr1 ? 'in Year 1' : 'a year from Year 2'}<b>−${fmt(tot)}</b></span><span class="tsec tot"><span class="trow"><b>${sv >= 0 ? 'Saving' : 'Costs more'}</b><b>${fmt(Math.abs(sv))}</b></span></span>${yr1 ? (whyY1 ? `<small>${whyY1}</small>` : '') : '<small>Once the waiting periods are served.</small>'}</span></span>`;
-  const col = (lbl, sv, tot, yr1) => `<div class="yrc"><span class="yl">${lbl}</span>${sv >= 1 ? `<b>Save ${fmt(sv)}${c.total > 0 && (100 * sv) / c.total >= 0.5 ? ` or ${Math.round((100 * sv) / c.total)}%` : ''}</b>` : sv <= -1 ? `<b class="cost">${fmt(-sv)} more</b>` : '<b>Same</b>'} ${tileInfo(lbl, sv, tot, yr1)}${sv <= -1 ? `<span class="ys">than ${vs}</span>` : ''}</div>`;
+  const col = (lbl, sv, tot, yr1) => `<div class="yrc"><span class="yl">${lbl}${yr1 ? '' : ' <span class="yls">(after waiting periods served)</span>'}</span>${sv >= 1 ? `<b>Save ${fmt(sv)}${c.total > 0 && (100 * sv) / c.total >= 0.5 ? ` or ${Math.round((100 * sv) / c.total)}%` : ''}</b>` : sv <= -1 ? `<b class="cost">${fmt(-sv)} more</b>` : '<b>Same</b>'} ${tileInfo(lbl, sv, tot, yr1)}${sv <= -1 ? `<span class="ys">than ${vs}</span>` : ''}</div>`;
   // how long Option #1's lower later years take to make up its dearer first year
   const catchUp = alt1 && alt1.x.total > r.total + 0.5 ? (y1 - alt1.f) / (alt1.x.total - r.total) : null;
   const catchTxt = catchUp == null ? '' : catchUp <= 1.5 ? ': Option #1 makes up the difference in Year 2' : catchUp > 10 ? ': Option #1 takes over 10 years to make up the difference' : `: Option #1 makes up the difference in about ${Math.round(catchUp)} years`;
