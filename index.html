@@ -6939,7 +6939,7 @@ function alignCards() {
   const blocks = ['.cardtop .badges', '.mhead', '.cardtop', '.cardwhy', '.cardstand', '.cardcrit', '.head .fund', '.head h3', '.head', '.price', '.pills', '.cardwarn', '.cardinfo', '.coverdiff', '.coverdiff .lose', '.cardmid', '.cardtot .totln', '.cardtot', '.whymore', '.cardx > summary'];
   for (const c of cards) {
     for (const sel of blocks) { const el = c.querySelector(sel); if (el) el.style.minHeight = ''; }
-    c.querySelectorAll('table.bd > tbody > tr, table.bd > tr, li.s, details.more > summary, ul.notes > li, .prow, .sblocks, .sblocks > .sblock, .sb-name, .sb-who, .sb-line, .stgood, .critlist > *, .wlist, .wlist > li, .wsum > summary, .coverdiff, .coverdiff > div, .whyline, .fact, .fact > dt, .savebadge, .savebadge > span').forEach((e) => { e.style.height = ''; e.style.minHeight = ''; });
+    c.querySelectorAll('table.bd > tbody > tr, table.bd > tr, li.s, details.more > summary, ul.notes > li, .prow, .sblocks, .sblocks > .sblock, .sb-name, .sb-who, .sb-line, .stgood, .critlist > *, .prow > *, .wlist, .wlist > li, .wsum > summary, .coverdiff, .coverdiff > div, .whyline, .fact, .fact > dt, .savebadge, .savebadge > span').forEach((e) => { e.style.height = ''; e.style.minHeight = ''; });
   }
   // the red warnings and extra reasons: an empty box takes no room unless a card beside it has one (then it keeps that space)
   const sideBySide = cards.length > 1 && cards[0].offsetTop === cards[1].offsetTop;
@@ -7000,6 +7000,8 @@ function alignCards() {
   const rows = cards.map((c) => [...c.querySelectorAll('table.bd tr')]);
   const n = Math.max(...rows.map((r) => r.length));
   for (let i = 0; i < n; i++) same(rows.map((r) => r[i]), 'height');
+  // each line within a row of features level too, so the same line sits at the same height on every card
+  for (const k of ['funds', 'tier', 'cover', 'waive', 'rec', 'other']) { const ls = cards.map((c) => [...(c.querySelector(`.prow[data-k="${k}"]`)?.children || [])]); const n = Math.max(0, ...ls.map((l) => l.length)); for (let i = 0; i < n; i++) same(ls.map((l) => l[i])); }
   for (const k of ['funds', 'tier', 'cover', 'waive', 'rec', 'other']) same(cards.map((c) => c.querySelector(`.prow[data-k="${k}"]`)));
   same(cards.map((c) => c.querySelector('.pills')));
   // pills and the more/less cover box as one block, so "Waiting periods" and "Hospital cover details" line up
