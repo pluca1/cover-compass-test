@@ -854,6 +854,7 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 .altwhy.bronze { background: var(--bronze-soft); }
 .altwhy.cur { margin-bottom: 6px; }
 .altwhy.first { background: var(--accent-soft); }
+.coverdiff.empty { border: 0; padding: 0; }
 .pills > .pillh { display: block; color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
 .cardstand .critlist { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
 .cardstand .critlist .pnote.cost { color: var(--warn); }
@@ -6272,20 +6273,25 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
   const why = cb.why;
   // "Important details": what's good about it (ticks), then the warnings, under one heading
   const ticks = (() => { const w = whyLine(r, topNow); return w ? w.replace(/^<b>Why it stands out<\/b>/, '') : ''; })();
-  // the warnings under their own heading, always there (with "None") so it lines up across the cards
-  const stand = `<div class="whyline"><b>Important details</b><div class="stgood">${ticks}${(cb.whyMore || '').replace(/<b>Also buys<\/b>/, '<b class="sub">Also buys</b>')}</div><div class="critlist${crit.length ? '' : ' none'}"><b class="crith">Worth checking</b>${crit.length ? crit.join('') : '<span class="pnote muted">None for what you entered</span>'}</div></div>`;
+  // "Important details": the good points. What it gives up goes in the less / more cover box below (one place)
+  const stand = ticks || cb.whyMore ? `<div class="whyline"><b>Important details</b><div class="stgood">${ticks}${(cb.whyMore || '').replace(/<b>Also buys<\/b>/, '<b class="sub">Also buys</b>')}</div></div>` : '';
+  // the other things worth checking (services it doesn't pay for, a higher excess, ambulance, big-ticket items)
+  // join the "Less cover" list; the hospital categories and Year 1 cost are said there and in the banner already
+  const critText = (h) => h.replace(/<[^>]+>/g, '').replace(/^⚠\s*/, '').trim().replace(/^(?:your|this|the) (?:policy|option|policies) (?:doesn't|don't) pay for:?\s*/i, 'Nothing back for ');
+  const extraLose = crit.filter((x) => !/Less hospital cover than|Year 1 costs/.test(x)).map(critText);
+  const diff = dropsNote(r, extraLose);
   return `<article class="panel card ${i === 0 ? 'first' : 'compact'}" data-num="#${lastList.indexOf(r) + 1}">
     ${cb.top}
     <div class="head"><div><div class="fund">${r.split ? 'Separate policies for each of you' : r.mixed ? 'Hospital and extras · 2 funds' : r.products.length > 1 ? 'Hospital and extras · 1 fund' : 'One policy'}${ambFundTag(r)}</div>${r.split ? splitBlocks(r) : oneBlock(r)}</div></div>
     ${why}
     <div class="cardstand">${stand}</div>
+    ${diff || '<div class="coverdiff empty" aria-hidden="true"></div>'}
     <details class="more cardx" data-row="card-x"><summary>More details</summary><div class="cardxin">
     <div class="price">
     ${cardFacts(r, other, vsSelf)}</div>
     <table class="bd">${rows}</table>
     <div class="cardmid">
-    <div class="cardinfo"><div class="pills"><b class="pillh">Features</b>${Object.entries(lab).map(([k, v]) => `<div class="prow" data-k="${k}">${v.map(bulletNote).join('')}</div>`).join('')}</div><div class="cardwarn"></div></div>
-    ${dropsNote(r)}
+    <div class="cardinfo"><div class="pills"><b class="pillh">How it works</b>${Object.entries(lab).map(([k, v]) => `<div class="prow" data-k="${k}">${v.map(bulletNote).join('')}</div>`).join('')}</div><div class="cardwarn"></div></div>
     </div>
     ${waitDetails(r)}
     ${hp ? `<details class="more" data-row="card-hosp"><summary>Hospital cover details</summary>${hospDetails(hp)}</details>` : ''}
@@ -7487,8 +7493,10 @@ function lossPeople(r) {
   if (!AMBULANCE.stateCovered.includes(S.stateCode) && curNow) ambIds(curNow).filter((i) => !ambIds(r).includes(i)).forEach((i) => out.add(i));
   return [...out].filter((i) => i < people().length);
 }
-function dropsNote(r) {
-  const xLoss = extrasLoss(r).map((t) => cap1(t.replace(/ \(.*\)$/, '')));
+function dropsNote(r, extra = []) {
+  const xLoss0 = extrasLoss(r).map((t) => cap1(t.replace(/ \(.*\)$/, '')));
+  // extra lines (from the card): skip one the list already says (ambulance)
+  const xLoss = [...extra.filter((t) => !(/^no ambulance/i.test(t) && xLoss0.some((x) => /^no ambulance/i.test(x)))), ...xLoss0];
   if ((S.want === 'E' || !currentHospitals().length) && !xLoss.length) return '';
   // a category the option still covers, but only as a public patient (restricted), says so: it isn't gone altogether
   const restrictedOn = (c) => hospParts(r).some((x) => x.p?.h?.cats?.[c] === 'R');
@@ -7527,7 +7535,7 @@ function dropsNote(r) {
   const kinds = [rawX.some((t) => /extras| back for /.test(t)) && 'extras', rawX.some((t) => /^no ambulance/.test(t)) && 'ambulance', rawX.some((t) => /^no accident/.test(t)) && 'accident cover'].filter(Boolean);
   const cnt = loseH.length && kinds.length ? `${loseH.length} hospital categor${loseH.length === 1 ? 'y' : 'ies'}, ${kinds.join(', ')}` : loseH.length ? `${loseH.length}` : '';
   const loseHead = `Less cover${lw ? ` for ${lw}` : ''} than ${['your partner', 'your child', 'your children'].includes(lw) ? 'they have' : 'you have'} now${cnt ? ` (${cnt})` : ''}`;
-  const loseHtml = lose.length ? `<div class="lose">${lose.length > 8 ? `<details data-row="card-lose"><summary>${loseHead}</summary>${list(lose)}</details>` : `<div class="cd-h">${loseHead}</div>${list(lose)}`}</div>` : '';
+  const loseHtml = lose.length ? `<div class="lose">${lose.length > 14 ? `<details data-row="card-lose"><summary>${loseHead}</summary>${list(lose)}</details>` : `<div class="cd-h">${loseHead}</div>${list(lose)}`}</div>` : '';
   return `<div class="coverdiff">${newLine}${loseHtml}${gainHtml}</div>`;
 }
 
