@@ -6930,7 +6930,7 @@ function alignCards() {
   const blocks = ['.cardtop .badges', '.mhead', '.cardtop', '.cardwhy', '.cardstand', '.cardcrit', '.head .fund', '.head h3', '.head', '.price', '.pills', '.cardwarn', '.cardinfo', '.coverdiff', '.coverdiff .lose', '.cardmid', '.cardtot .totln', '.cardtot', '.whymore', '.cardx > summary'];
   for (const c of cards) {
     for (const sel of blocks) { const el = c.querySelector(sel); if (el) el.style.minHeight = ''; }
-    c.querySelectorAll('table.bd > tbody > tr, table.bd > tr, li.s, details.more > summary, ul.notes > li, .prow, .sblocks, .sblocks > .sblock, .sb-name, .sb-who, .sb-line, .whyline, .fact, .fact > dt, .savebadge, .savebadge > span').forEach((e) => { e.style.height = ''; e.style.minHeight = ''; });
+    c.querySelectorAll('table.bd > tbody > tr, table.bd > tr, li.s, details.more > summary, ul.notes > li, .prow, .sblocks, .sblocks > .sblock, .sb-name, .sb-who, .sb-line, .wlist, .wlist > li, .wsum > summary, .coverdiff, .coverdiff > div, .whyline, .fact, .fact > dt, .savebadge, .savebadge > span').forEach((e) => { e.style.height = ''; e.style.minHeight = ''; });
   }
   // the red warnings and extra reasons: an empty box takes no room unless a card beside it has one (then it keeps that space)
   const sideBySide = cards.length > 1 && cards[0].offsetTop === cards[1].offsetTop;
@@ -6998,6 +6998,8 @@ function alignCards() {
   // the block around them is levelled instead, so what follows still lines up
   same(cards.map((c) => c.querySelector('.cardmid')));
   // waiting periods: the list level, so "About waiting periods" sits on one line across the cards
+  { const ls = cards.map((c) => [...(c.querySelector('.wsum[open] .wlist')?.children || [])]); const n = Math.max(0, ...ls.map((l) => l.length)); for (let i = 0; i < n; i++) same(ls.map((l) => l[i])); }
+  same(cards.map((c) => c.querySelector('.wsum > summary')));
   same(cards.map((c) => c.querySelector('.wsum[open] .wlist')));
   // the more / less cover boxes: each kind of section level (an empty space where a card hasn't got it), then the
   // boxes all the size of the largest
@@ -10854,11 +10856,12 @@ const mths = (n) => `${n} mth${Number(n) === 1 ? '' : 's'}`;
 function waitsBlock(r, ws, hw, tip, note, free) {
   const n = ws.length + hw.length;
   const costly = ws.filter((x) => x.cost).length;
-  const sum = `${n} wait${n === 1 ? '' : 's'}${note ? ` · <span class="${free ? '' : 'cost'}">${note}</span>` : costly ? '' : ' · <span class="save">no extra cost in Year 1</span>'}`;
+  // the count only: the Year 1 cost is in the savings banner's Year 1 box
+  const sum = `${n} wait${n === 1 ? '' : 's'}`;
   const when = (x) => (x.cost ? `to ${fromDate(x.w)}` : x.pre ? 'served before braces start' : x.nox ? `to ${fromDate(x.w)} · no extra cost here` : x.timed ? `buy from ${fromDate(x.w)}` : `book from ${fromDate(x.w)}`);
   const li = (cls, who, what, len, sub) => `<li class="wi${cls ? ` ${cls}` : ''}">${who ? `<span class="wwho">${who}</span>` : ''}<span class="wwhat">${what}</span>${len ? `<span class="wlen">${len}</span>` : ''}${sub ? `<span class="wwhen">${sub}</span>` : ''}</li>`;
   const items = [
-    ...ws.map((x) => li(x.cost ? 'cost' : '', x.who != null && r.split ? (x.who === 0 ? 'You' : 'Partner') : '', `${esc(x.g)}${x.up ? ' <span class="wup">higher benefit</span>' : ''}`, mths(x.w), esc(when(x)))),
+    ...ws.map((x) => li(x.cost ? 'cost' : '', x.who != null && r.split ? (x.who === 0 ? 'You:' : 'Partner:') : '', `${esc(x.g)}${x.up ? ' <span class="wup">higher benefit</span>' : ''}`, mths(x.w), esc(when(x)))),
     ...hw.map((t) => { const m = String(t).match(/^([^:]+):\s*(\d+)[\u2011-]month wait,?\s*(.*)$/); return m ? li('hosp', '', esc(m[1]), mths(m[2]), esc(m[3].replace(/^\(|\)$/g, ''))) : li('hosp', '', esc(t), '', ''); }),
   ];
   return `<details class="wsum" data-row="card-waits"><summary><span class="wlab">Waiting periods</span><span class="wsumv">${sum}</span></summary><div class="wbody"><ul class="wlist">${items.join('')}</ul>${tip ? `<div class="wtip">About waiting periods${tip}</div>` : ''}</div></details>`;
