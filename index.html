@@ -10866,7 +10866,7 @@ function waitsBlock(r, ws, hw, tip, note, free) {
   const when = (x) => (x.cost ? `to ${fromDate(x.w)}` : x.pre ? 'served before braces start' : x.nox ? `to ${fromDate(x.w)} · no extra cost here` : x.timed ? `buy from ${fromDate(x.w)}` : `book from ${fromDate(x.w)}`);
   const li = (cls, who, what, len, sub) => `<li class="wi${cls ? ` ${cls}` : ''}">${who ? `<span class="wwho">${who}</span>` : ''}<span class="wwhat">${what}</span>${len ? `<span class="wlen">${len}</span>` : ''}${sub ? `<span class="wwhen">${sub}</span>` : ''}</li>`;
   const items = [
-    ...ws.map((x) => li(x.cost ? 'cost' : '', x.who != null && r.split ? (x.who === 0 ? 'You:' : 'Partner:') : '', `${esc(x.g)}${x.up ? ' <span class="wup">higher benefit</span>' : ''}`, mths(x.w), esc(when(x)))),
+    ...ws.map((x) => li(x.cost ? 'cost' : '', x.who != null && r.split ? (x.who === 0 ? 'You:' : 'Partner:') : '', `${esc(x.g)}${x.up ? ' <span class="wup">higher benefit</span>' : ''}`, mths(x.w), '')),
     ...hw.map((t) => { const m = String(t).match(/^([^:]+):\s*(\d+)[\u2011-]month wait,?\s*(.*)$/); return m ? li('hosp', '', esc(m[1]), mths(m[2]), esc(m[3].replace(/^\(|\)$/g, ''))) : li('hosp', '', esc(t), '', ''); }),
   ];
   return `<details class="wsum" data-row="card-waits"><summary><span class="wlab">Waiting periods</span><span class="wsumv">${sum}</span></summary><div class="wbody"><ul class="wlist">${items.join('')}</ul>${tip ? `<div class="wtip">About waiting periods${tip}</div>` : ''}</div></details>`;
