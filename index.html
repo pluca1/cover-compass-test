@@ -1638,7 +1638,7 @@ table.rest .domtag { display: block; margin-top: 3px; font-size: 11.5px; font-we
           <summary>Funds and preferences <span class="hint" id="more-sum"></span></summary>
           <div class="dl">
         <label class="toggle"><input type="checkbox" id="majorOnly">
-          <span><span class="lbl">Major funds</span><br><span class="hint">Ticks the five largest insurers in the list below (about 80% of insured Australians): Medibank, ahm, Bupa, HCF, nib and HBF. Add any others you know too; brands sold under other names (e.g. Qantas or ING through nib) aren't included.</span></span></label>
+          <span><span class="lbl">Major funds</span><br><span class="hint" id="majorHint"></span></span></label>
         <details class="fundpick" id="funds-wrap">
           <summary><span class="lbl">Choose funds</span> <span class="hint" id="funds-sum">All funds</span></summary>
           <p class="hint">Tick the funds you'd consider. Only those are ranked. Leave all unticked to compare every fund.</p>
@@ -3563,7 +3563,13 @@ function bindNumber(id, get, set) {
 }
 function initForm() {
   $('state').value = S.stateCode;
-  $('state').addEventListener('change', (e) => { S.stateCode = e.target.value; renderFundPicker(); changed(true); });
+  $('state').addEventListener('change', (e) => {
+    const was = majorFunds(S.stateCode), on = new Set(S.funds || []);
+    const wasBig = on.size === was.length && was.every((k) => on.has(k));
+    S.stateCode = e.target.value;
+    if (wasBig) S.funds = majorFunds();
+    renderFundPicker(); renderMajorHint(); changed(true);
+  });
   $('cover').value = S.cover;
   $('cover').addEventListener('change', (e) => { S.cover = e.target.value; if (S.person >= people().length) S.person = 0; changed(true); });
   bindNumber('age0', () => S.ages[0], (v) => (S.ages[0] = v));
@@ -3656,10 +3662,10 @@ function initForm() {
   $('kidsOn').addEventListener('change', (e) => { S.kidsOn = e.target.value; changed(true); });
   renderFundPicker();
   // "Major funds" ticks the big funds in the fund list; tick others too and it unticks itself (the majors stay ticked)
-  if (S.majorOnly) { S.funds = [...new Set([...(S.funds || []), ...MAJOR_FUNDS])]; S.majorOnly = false; }
+  if (S.majorOnly) { S.funds = [...new Set([...(S.funds || []), ...majorFunds()])]; S.majorOnly = false; }
   $('majorOnly').addEventListener('change', (e) => {
-    const others = (S.funds || []).filter((k) => !MAJOR_FUNDS.includes(k));
-    S.funds = e.target.checked ? [...new Set([...(S.funds || []), ...MAJOR_FUNDS])] : others;
+    const others = (S.funds || []).filter((k) => !majorFunds().includes(k));
+    S.funds = e.target.checked ? [...new Set([...(S.funds || []), ...majorFunds()])] : others;
     if (e.target.checked) $('funds-wrap')?.setAttribute('open', '');
     syncFundTicks();
     changed();
@@ -8262,7 +8268,7 @@ function settingsText() {
   const pname = (p) => (p.n.toLowerCase().startsWith(provName(p).toLowerCase()) ? p.n : `${provName(p)} ${p.n}`);
   const nights = (n) => (!n ? 'a day stay' : `${n} night${n === 1 ? '' : 's'}`);
   L.push(`Cover Compass (${new Date().toLocaleString('en-AU', { dateStyle: 'short', timeStyle: 'short' })})`);
-  part(() => `${S.stateCode} ${coverName[effCover()] || effCover()}: ${[0, 1].slice(0, adultsCount()).map((i) => `${who(i)} ${S.ages[i]}${S.gender?.[i] || ''}`).join(', ')}${S.kids && hasKids() ? `, ${S.kids} child${S.kids > 1 ? 'ren' : ''}` : ''} · ${fmt(S.income)} · ${{ HE: 'hospital + extras', H: 'hospital only', E: 'extras only' }[S.want]} · ${S.funds?.length ? (MAJOR_FUNDS.every((k) => S.funds.includes(k)) && S.funds.length === MAJOR_FUNDS.length ? 'major funds' : `funds ${S.funds.join(', ')}`) : 'all funds'}${!S.mixFunds ? ` · hospital and extras from the same fund${(S.cover === 'C' || S.cover === 'F') && S.split ? ' (each policy)' : ''}` : ''}${(S.cover === 'C' || S.cover === 'F') && !S.split ? ' · no separate policies' : ''}${S.preferred ? ' · preferred providers' : ''}${(() => { const l = [0, 1].slice(0, adultsCount()).map((i) => [i, adultLhc()[i] || 0]).filter(([, v]) => v > 0); return l.length ? ` · LHC loading ${l.map(([i, v]) => `${who(i)} ${v}%`).join(', ')}` : ''; })()}${S.rebateTier !== '' && S.rebateTier != null ? ` · rebate tier set to ${S.rebateTier}` : ''}`);
+  part(() => `${S.stateCode} ${coverName[effCover()] || effCover()}: ${[0, 1].slice(0, adultsCount()).map((i) => `${who(i)} ${S.ages[i]}${S.gender?.[i] || ''}`).join(', ')}${S.kids && hasKids() ? `, ${S.kids} child${S.kids > 1 ? 'ren' : ''}` : ''} · ${fmt(S.income)} · ${{ HE: 'hospital + extras', H: 'hospital only', E: 'extras only' }[S.want]} · ${S.funds?.length ? (majorFunds().every((k) => S.funds.includes(k)) && S.funds.length === majorFunds().length ? 'major funds' : `funds ${S.funds.join(', ')}`) : 'all funds'}${!S.mixFunds ? ` · hospital and extras from the same fund${(S.cover === 'C' || S.cover === 'F') && S.split ? ' (each policy)' : ''}` : ''}${(S.cover === 'C' || S.cover === 'F') && !S.split ? ' · no separate policies' : ''}${S.preferred ? ' · preferred providers' : ''}${(() => { const l = [0, 1].slice(0, adultsCount()).map((i) => [i, adultLhc()[i] || 0]).filter(([, v]) => v > 0); return l.length ? ` · LHC loading ${l.map(([i, v]) => `${who(i)} ${v}%`).join(', ')}` : ''; })()}${S.rebateTier !== '' && S.rebateTier != null ? ` · rebate tier set to ${S.rebateTier}` : ''}`);
   if (S.want !== 'E') part(() => {
     // each adult's own excess options (as the ranking uses them); children follow the policy they're on
     const opt = (k) => { const i = Number(k); if (i >= adultsCount()) return []; return [popt(i, 'noDayExcess') && 'no same-day excess', popt(i, 'noKidsExcess') && kidsCovered() && 'no excess for children', popt(i, 'allowRestricted') && 'restricted OK', popt(i, 'maxExcess') != null && (popt(i, 'maxExcess') > 0 ? `excess up to ${fmt(popt(i, 'maxExcess'))}` : 'no excess')].filter(Boolean); };
@@ -8742,14 +8748,32 @@ function pickBox(r, bare = false) {
     : `<label class="pick"><input type="checkbox" data-pick="${esc(k)}"${on ? ' checked' : ''}> ${on ? 'In the comparison below' : 'Add to comparison'}${on ? ' <button type="button" class="linkbtn" id="pickGo" aria-label="Go to the comparison">GO</button>' : ''}</label>`;
 }
 
-// The big funds (Medibank, ahm, Bupa, HCF, nib, HBF), not the brands they sell under other names
-const MAJOR_FUNDS = ['MBP', 'AHM', 'BUP', 'HCF', 'NIB', 'HBF'];
+// The big funds in each state: the five open funds (not restricted to a group) with the most people with hospital
+// cover at 30 June 2025 (APRA annual membership statistics 2024-25). Medibank includes ahm; brands sold under
+// other names (Frank, AAMI, Qantas…) come with their fund. Share = those five funds' share of the state.
+const BIG_BY_STATE = {
+  NSW: { f: ['BUP', 'HCF', 'MBP', 'NIB', 'GMH'], share: 82 },
+  VIC: { f: ['MBP', 'BUP', 'HCF', 'NIB', 'GMH'], share: 80 },
+  QLD: { f: ['BUP', 'MBP', 'HCF', 'NIB', 'HBF'], share: 82 },
+  SA: { f: ['BUP', 'MBP', 'HCF', 'SPS', 'NIB'], share: 86 },
+  WA: { f: ['HBF', 'MBP', 'BUP', 'HCF', 'NIB'], share: 92 },
+  TAS: { f: ['SLM', 'BUP', 'MBP', 'HCF', 'NIB'], share: 88 },
+  ACT: { f: ['MBP', 'BUP', 'HCF', 'NIB', 'GMH'], share: 79 },
+  NT: { f: ['MBP', 'BUP', 'HCF', 'NIB', 'HBF'], share: 88 },
+};
+const BIG_NAME = { MBP: 'Medibank (and ahm)', BUP: 'Bupa', HCF: 'HCF', NIB: 'nib', HBF: 'HBF', GMH: 'GMHBA', SPS: 'Health Partners', SLM: "St Luke's" };
+const bigOf = (st = S.stateCode) => BIG_BY_STATE[st] || BIG_BY_STATE.NSW;
+// the fund codes to tick (Medibank's ahm comes with it)
+const majorFunds = (st) => bigOf(st).f.flatMap((k) => (k === 'MBP' ? ['MBP', 'AHM'] : [k]));
+const majorText = (st = S.stateCode) => `The five biggest funds in ${st} (about ${bigOf(st).share}% of people with hospital cover there): ${bigOf(st).f.map((k) => BIG_NAME[k]).join(', ')}`;
 // Fund list ticks and the "Major funds" box follow S.funds: the box is ticked only when exactly the majors are chosen
+function renderMajorHint() { const h = $('majorHint'); if (h) h.textContent = `${majorText()}. Add any others you want too.`; }
 function syncFundTicks() {
+  renderMajorHint();
   const on = new Set(S.funds || []);
   for (const i of $('fundList')?.querySelectorAll('input') || []) i.checked = on.has(i.value);
   const box = $('majorOnly');
-  if (box) box.checked = on.size === MAJOR_FUNDS.length && MAJOR_FUNDS.every((k) => on.has(k));
+  if (box) box.checked = on.size === majorFunds().length && majorFunds().every((k) => on.has(k));
   if ($('funds-sum')) $('funds-sum').textContent = S.funds?.length ? `${S.funds.length} chosen` : 'All funds';
   fundNotes();
 }
@@ -9799,7 +9823,7 @@ const GUIDE_STEPS = [
         ${S.want === 'HE' ? gToggle('mixFunds', S.mixFunds !== false, 'Hospital and extras can be from different funds', 'e.g. Bupa hospital with HBF extras') : ''}
         ${gCouple() && S.want !== 'E' ? gToggle('split', !!S.split, "Open to separate policies if they're cheaper", 'If only one of you needs something, like pregnancy cover') : ''}
         ${fundStats && S.want !== 'E' ? gToggle('rtSwitch', !!S.recFilter, 'Only compare funds with a good track record', 'Funds at or above the state median for hospital charges covered and medical services with no gap (from privatehealth.gov.au). You can change the levels under Fund track record in the options.') : ''}
-        ${gToggle('majorOnly', $('majorOnly').checked, 'Only the big funds', 'The five largest insurers (about 80% of members): Medibank and ahm, Bupa, HCF, nib and HBF')}
+        ${gToggle('majorOnly', $('majorOnly').checked, 'Only the big funds', majorText())}
       </div>
       <details class="gsvcg"${S.funds?.length ? ' open' : ''}><summary><span>Only consider certain funds</span>${S.funds?.length ? `<span class="gbadge">${S.funds.length}</span>` : ''}</summary>
         <div class="gpills" data-funds>${funds.map((f) => gPill(f.v, esc(f.t), f.on)).join('')}</div><small class="gnote">None ticked = every fund.</small></details>`;
