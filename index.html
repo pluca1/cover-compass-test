@@ -3206,9 +3206,21 @@ function rankSplit(singles, q, split = {}) {
   };
   const tierOf = (r) => r.products.find((p) => p.h)?.h.tier;
   // each partner's three cheapest, plus their cheapest at every higher level of hospital cover, so separate
-  // policies aren't only ever the bare minimum for both
+  // policies aren't only ever the bare minimum for both; plus the best extras pairing for each of their cheapest
+  // hospital policies (each excess level is its own policy), so a change in extras usage can't crowd a hospital
+  // choice out of the comparison
+  const HOSP_KEEP = 6;
   const shortlist = (all) => {
     const cands = all.slice(0, 3);
+    const hosp = new Set();
+    for (const r of all) {
+      const hp = r.products.find((p) => p.h);
+      if (!hp) continue;
+      if (hosp.has(hp.id)) continue;
+      if (hosp.size >= HOSP_KEEP) break;
+      hosp.add(hp.id);
+      if (!cands.includes(r)) cands.push(r);
+    }
     const seen = new Set(cands.map(tierOf));
     const floor = tierRank(tierOf(cands[0] || { products: [] }) || 'Basic');
     for (const r of all) {
