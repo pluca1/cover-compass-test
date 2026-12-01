@@ -8749,8 +8749,9 @@ function pickBox(r, bare = false) {
 }
 
 // The big funds in each state: the five open funds (not restricted to a group) with the most people with hospital
-// cover at 30 June 2025 (APRA annual membership statistics 2024-25). Medibank includes ahm; brands sold under
-// other names (Frank, AAMI, Qantas…) come with their fund. Share = those five funds' share of the state.
+// cover at 30 June 2025 (APRA annual membership statistics 2024-25). Medibank's ahm is ticked with it; brands sold
+// under other names (Frank, AAMI, Qantas…) are separate in the list and aren't ticked. Share = the five funds' share
+// of the state (APRA counts an insurer's brands in its share).
 const BIG_BY_STATE = {
   NSW: { f: ['BUP', 'HCF', 'MBP', 'NIB', 'GMH'], share: 82 },
   VIC: { f: ['MBP', 'BUP', 'HCF', 'NIB', 'GMH'], share: 80 },
@@ -8767,7 +8768,7 @@ const bigOf = (st = S.stateCode) => BIG_BY_STATE[st] || BIG_BY_STATE.NSW;
 const majorFunds = (st) => bigOf(st).f.flatMap((k) => (k === 'MBP' ? ['MBP', 'AHM'] : [k]));
 const majorText = (st = S.stateCode) => `The five biggest funds in ${st} (about ${bigOf(st).share}% of people with hospital cover there): ${bigOf(st).f.map((k) => BIG_NAME[k]).join(', ')}`;
 // Fund list ticks and the "Major funds" box follow S.funds: the box is ticked only when exactly the majors are chosen
-function renderMajorHint() { const h = $('majorHint'); if (h) h.textContent = `${majorText()}. Add any others you want too.`; }
+function renderMajorHint() { const h = $('majorHint'); if (h) h.textContent = `${majorText()}. Brands they sell under other names (e.g. Qantas or ING through nib) aren't ticked: add them, or any others, below.`; }
 function syncFundTicks() {
   renderMajorHint();
   const on = new Set(S.funds || []);
