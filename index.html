@@ -845,6 +845,16 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 .altwhy { margin: 0; font-size: 12.5px; color: var(--fg); line-height: 1.45; border-radius: 10px; padding: 8px 10px; background: var(--silver-soft); }
 .altwhy.bronze { background: var(--bronze-soft); }
 .altwhy.cur { margin-bottom: 6px; }
+.altwhy.first { background: var(--accent-soft); }
+.sblock:has(.sb-line) .sb-cost { margin-top: 6px; padding-top: 6px; border-top: 1.5px dotted color-mix(in srgb, var(--muted) 55%, transparent); }
+table.sbs tr.sub.subhead td, table.sbs tr.sub.subhead td:first-child { background: var(--surface-2); position: static; width: auto; }
+.cardwhy .mbnote { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--warn); line-height: 1.45; }
+.cardwhy > * + * { margin-top: 6px; }
+.coverdiff > .cdph { padding: 0; margin: 0; }
+.sb-pm { display: block; font-family: var(--font-body, inherit); font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+.wsum .wlab { white-space: nowrap; }
+.wsum .wsumv { min-width: 0; }
+.wlist .wwho { font-weight: 500; color: var(--muted); }
 .altwhy b { color: var(--fg); }
 .nearnote .rk { font: inherit; font-weight: 600; }
 .tophead .toproles { font-weight: 600; color: var(--fg); margin-bottom: 2px; }
@@ -4504,18 +4514,20 @@ function sellerOf(r) {
   return names.join(' + ');
 }
 // Policy names for the card boxes: hospital and extras each on their own line, equal weight, with a small label.
-function policiesHtml(ps) {
+function policiesHtml(ps, r) {
   const hs = ps.filter((p) => p.k === 'H'), es = ps.filter((p) => p.k === 'E'), cs = ps.filter((p) => p.k === 'C');
-  const line = (tag, xs) => `<span class="sb-line sb-${tag.toLowerCase()}"><span class="sb-tag">${tag}</span><span class="sb-n">${esc(policiesLabel(xs))}</span></span>`;
+  // hospital and extras bought as two policies: each one's own premium after rebate, under its name
+  const pm = (k) => (r?.hospPrem && r?.extrasPrem && hs.length && es.length ? `<span class="sb-pm">${fmtc((k === 'H' ? r.hospPrem : r.extrasPrem).net / 12)}/mth</span>` : '');
+  const line = (tag, xs, k) => `<span class="sb-line sb-${tag.toLowerCase()}"><span class="sb-tag">${tag}</span><span class="sb-n">${esc(policiesLabel(xs))}${k ? pm(k) : ''}</span></span>`;
   // every policy keeps its grey label
-  const lines = [...(cs.length ? [line('Combined', cs)] : []), ...(hs.length ? [line('Hospital', hs)] : []), ...(es.length ? [line('Extras', es)] : [])];
+  const lines = [...(cs.length ? [line('Combined', cs)] : []), ...(hs.length ? [line('Hospital', hs, 'H')] : []), ...(es.length ? [line('Extras', es, 'E')] : [])];
   if (!lines.length) return esc(policiesLabel(ps));
   return lines.join('');
 }
 function nameHtml(r) {
   if (r.noExtras) return `${esc(policyLabel(r.products[0]))}<br><span class="hint">No extras: you pay for services yourself</span>`;
   if (r.split) return r.split.map((x, i) => { const w = splitWho(r, i); return `<span class="splitname${w.tone ? ` tone-${w.tone}` : ''}"><span class="who${w.tone ? ` t-${w.tone}` : ''}">${w.title}${w.who ? ` (${w.who})` : ''}</span>${esc(policiesLabel(x.products))}</span>`; }).join('');
-  return policiesHtml(r.products);
+  return policiesHtml(r.products, r);
 }
 const keyOf = (r) => r.products.map((p) => p.id).join('+');
 
@@ -6239,18 +6251,18 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
   // what the saving costs: a higher excess than now, and a Year 1 that costs more than now (waiting periods)
   if (curNow && !noCoverNow && !isCurrentCover(r) && S.want !== 'E' && !noHospNow() && currentHospitals().length && excessRise(r, curNow)) crit.push(`<span class="pnote cost">⚠ Higher excess than you have now: ${esc(excessRiseText(r, curNow, true))}</span>`);
   if (curNow && !isCurrentCover(r) && !rankY1 && rd(curNow.total, r.total) > 0) { const f1 = yr1(r); if (f1 != null && rd(curNow.total, f1) <= -1) crit.push(`<span class="pnote cost">⚠ Year 1 costs ${fmt(rd(f1, curNow.total))} more than now (waiting periods)</span>`); }
-  // no badge reason: "Why it stands out" takes its place (two ticks at most); with one, the ticks go under More details
-  const why = cb.hasWhy ? cb.why : `<div class="cardwhy">${(() => { const w = whyLine(r, topNow, 2); return w ? `<div class="whyline">${w}</div>` : ''; })()}</div>`;
-  const wlMore = cb.hasWhy ? whyLine(r, topNow) : '';
+  // the same parts in the same order on every card, each level with the cards beside it: why it's here, why it
+  // stands out, then the warnings
+  const why = cb.why;
+  const stand = (() => { const w = whyLine(r, topNow); return w ? `<div class="whyline">${w}</div>` : ''; })() + (cb.whyMore || '');
   return `<article class="panel card ${i === 0 ? 'first' : 'compact'}" data-num="#${lastList.indexOf(r) + 1}">
     ${cb.top}
     <div class="head"><div><div class="fund">${r.split ? 'Separate policies for each of you' : r.mixed ? 'Hospital and extras · 2 funds' : r.products.length > 1 ? 'Hospital and extras · 1 fund' : 'One policy'}${ambFundTag(r)}</div>${r.split ? splitBlocks(r) : oneBlock(r)}</div></div>
     ${why}
+    <div class="cardstand">${stand}</div>
     <div class="cardcrit">${crit.join('')}</div>
     <details class="more cardx" data-row="card-x"><summary>More details</summary><div class="cardxin">
-    <div class="whymorebox">${cb.whyMore || ''}</div>
     <div class="price">
-    <div class="whyline">${wlMore}</div>
     ${cardFacts(r, other, vsSelf)}</div>
     <table class="bd">${rows}</table>
     <div class="cardmid">
@@ -6700,6 +6712,7 @@ function sideBySide(cur, top, q, list = top, picked = false) {
     const hsum = (r) => (hospParts(r).some((x) => x.p) ? perHosp(r, (p, i) => { const n = nY(p, i); return `<span class="hs"><span class="hs1"><span class="tierchip tc-${esc(coversAnyFully(p) ? p.h.tier : 'Basic')}">${esc(tierLab(p))}</span><span class="xschip">${xsChip(p)}</span></span><span class="hs2">${n}${nOf(i)} categories${nOf(i) !== '/38' ? ' that apply' : ''}${nR(p, i) ? ` + ${nR(p, i)} public hospital only` : ''}</span><span class="hs2">${meta?.funds?.[p.f]?.agreementHospitals?.[S.stateCode] ?? '–'} agreement hospitals</span></span>`; }) : '<span class="no">No hospital cover</span>');
     rows.push(`<tr class="grp hgrp"><td><button type="button" class="hosptog" data-hosptog aria-expanded="${hOpen}"><span class="chev" aria-hidden="true"></span>Hospital<span class="sm">Level, agreement hospitals, excess and categories covered</span></button></td>${cols.map((c) => `<td class="${c.cls}"><div class="hsum"${hOpen ? ' hidden' : ''}>${hsum(c.r)}</div></td>`).join('')}</tr>`);
     rows.push(`</tbody><tbody class="hrows"${hOpen ? '' : ' hidden'}>`);
+    rows.push(row('Premium after rebate<span class="sm">hospital policy, per person</span>', (r) => premCell(r, 'H')));
     rows.push(row('Tier and excess', (r) => (hospParts(r).some((x) => x.p) ? `<div class="hstack">${perHosp(r, (p) => `<span class="hs1"><span class="tierchip tc-${esc(coversAnyFully(p) ? p.h.tier : 'Basic')}">${esc(tierLab(p))}</span><span class="xschip">${xsChip(p)}</span></span>`)}</div>` : '<span class="no">No hospital cover</span>')));
     rows.push(row('Agreement hospitals<span class="sm">private hospitals in your state with negotiated prices</span>', (r) => `<div class="hstack">${perHosp(r, (p) => { const n = meta?.funds?.[p.f]?.agreementHospitals?.[S.stateCode]; return n == null ? '–' : agreementList(p, `${n} in ${esc(S.stateCode)}`, r.split ? '' : 'sbs-agree'); })}</div>`));
     const ticked = S.hosp.cats || [];
@@ -6728,7 +6741,7 @@ function sideBySide(cur, top, q, list = top, picked = false) {
       .sort((x, y) => HOSPITAL_CATS[x].localeCompare(HOSPITAL_CATS[y]));
     const same = allCats.length - differ.length - must.size;
     const catBody = [];
-    const head = (t) => `<tr class="sub"><td colspan="${cols.length + 1}" style="padding-top:14px">${t}</td></tr>`;
+    const head = (t) => `<tr class="sub subhead"><td colspan="${cols.length + 1}" style="padding-top:14px">${t}</td></tr>`;
     if (ticked.length) {
 
       catBody.push(...grouped(ticked, (c) => {
@@ -6755,6 +6768,7 @@ function sideBySide(cur, top, q, list = top, picked = false) {
     const xsum = (r) => { const t = r.extras?.totalBenefit || 0, f = r.extras?.totalFees || 0; const pc = f > 0 ? Math.round((t / f) * 100) : 0; return `<span class="xs1"><b class="num">${fmt(t)}</b> <span class="hint">back</span></span><span class="hs2">${pc}% of ${fmt(f)}</span>`; };
     rows.push(`<tr class="grp hgrp xgrp"><td><button type="button" class="hosptog" data-xtog aria-expanded="${xOpen}"><span class="chev" aria-hidden="true"></span>Extras<span class="sm">What the fund pays on your services, and how much of each limit you use</span></button></td>${cols.map((c) => `<td class="${c.cls}"><div class="xsum">${xsum(c.r)}</div></td>`).join('')}</tr>`);
     const xStart = rows.length;
+    rows.push(row('Premium after rebate<span class="sm">extras policy, per person</span>', (r) => premCell(r, 'E')));
     const used = new Map();
     for (const u of q.usage) if (u.count) { const c = CATALOGUE.find((x) => x.id === u.id); if (!used.has(c.group)) used.set(c.group, c); }
     for (const [group, item] of used) {
@@ -6908,7 +6922,8 @@ let alignFrame = 0;
 function alignCards() {
   alignSbsHead();
   const cards = [...document.querySelectorAll('.top3 .card')];
-  const blocks = ['.cardtop .badges', '.mhead', '.cardtop', '.cardwhy', '.cardcrit', '.head .fund', '.head h3', '.head', '.price', '.pills', '.cardwarn', '.cardinfo', '.coverdiff', '.coverdiff .lose', '.cardmid', '.cardtot .totln', '.cardtot', '.whymore', '.cardx > summary'];
+  document.querySelectorAll('.top3 .coverdiff > .cdph').forEach((e) => e.remove());
+  const blocks = ['.cardtop .badges', '.mhead', '.cardtop', '.cardwhy', '.cardstand', '.cardcrit', '.head .fund', '.head h3', '.head', '.price', '.pills', '.cardwarn', '.cardinfo', '.coverdiff', '.coverdiff .lose', '.cardmid', '.cardtot .totln', '.cardtot', '.whymore', '.cardx > summary'];
   for (const c of cards) {
     for (const sel of blocks) { const el = c.querySelector(sel); if (el) el.style.minHeight = ''; }
     c.querySelectorAll('table.bd > tbody > tr, table.bd > tr, li.s, details.more > summary, ul.notes > li, .prow, .sblocks, .sblocks > .sblock, .sb-name, .sb-who, .sb-line, .whyline, .fact, .fact > dt, .savebadge, .savebadge > span').forEach((e) => { e.style.height = ''; e.style.minHeight = ''; });
@@ -6952,7 +6967,7 @@ function alignCards() {
     same(fs);
   }
   // fund line and policy name first, so "One family policy…" sits on the same line on every card
-  for (const sel of blocks.slice(0, 8)) same(cards.map((c) => c.querySelector(sel)));
+  for (const sel of blocks.slice(0, 9)) same(cards.map((c) => c.querySelector(sel)));
   // services in open breakdowns: same service on the same line in every card
   for (const key of ['card-cost', 'card-back']) {
     const lists = cards.map((c) => [...(c.querySelector(`details[data-row="${key}"][open]`)?.querySelectorAll('li.s') || [])]);
@@ -6978,6 +6993,25 @@ function alignCards() {
   // the more/less cover boxes keep their natural height (a collapsed one isn't stretched into a tall empty box);
   // the block around them is levelled instead, so what follows still lines up
   same(cards.map((c) => c.querySelector('.cardmid')));
+  // waiting periods: the list level, so "About waiting periods" sits on one line across the cards
+  same(cards.map((c) => c.querySelector('.wsum[open] .wlist')));
+  // the more / less cover boxes: each kind of section level (an empty space where a card hasn't got it), then the
+  // boxes all the size of the largest
+  const cds = cards.map((c) => c.querySelector('.coverdiff'));
+  if (cds.filter(Boolean).length > 1) {
+    for (const [sel, cls] of [[':scope > .newcov', 'gain newcov'], [':scope > .lose', 'lose'], [':scope > .gain:not(.newcov)', 'gain']]) {
+      const els = cds.map((d) => d?.querySelector(sel));
+      if (!els.some(Boolean)) continue;
+      cds.forEach((d, i) => {
+        if (!d || els[i]) return;
+        const ph = document.createElement('div'); ph.className = `${cls} cdph`; ph.setAttribute('aria-hidden', 'true');
+        if (cls === 'gain') d.append(ph); else if (cls === 'lose') { const n = d.querySelector(':scope > .newcov'); if (n) n.after(ph); else d.prepend(ph); } else d.prepend(ph);
+        els[i] = ph;
+      });
+      same(els);
+    }
+    same(cds);
+  }
 }
 let alignTimer = null;
 window.addEventListener('resize', () => { clearTimeout(alignTimer); alignTimer = setTimeout(alignCards, 100); });
@@ -7031,6 +7065,19 @@ function whoBubble(r, i) {
   const w = splitWho(r, i);
   const short = w.short;
   return `<span class="bub${w.tone ? ` tone-${w.tone}` : ''}">${esc(short)}</span>`;
+}
+// The comparison's premium rows: each person's hospital or extras policy a month after rebate (together they make the
+// monthly figure at the top of the column). A combined hospital + extras policy has one price for both.
+function premOf(x, k) {
+  const hs = x.products.filter((p) => p.k === 'H'), es = x.products.filter((p) => p.k === 'E');
+  if (x.products.some((p) => p.k === 'C')) return k === 'H' ? `<b>${fmtc(x.premium.net / 12)}</b>/mth <span class="hint">hospital and extras in one policy</span>` : '<span class="hint">in the combined policy (hospital row)</span>';
+  if (k === 'H') return hs.length ? `<b>${fmtc((es.length ? x.hospPrem?.net ?? 0 : x.premium.net) / 12)}</b>/mth` : 'No hospital cover';
+  return es.length ? `<b>${fmtc((hs.length ? x.extrasPrem?.net ?? 0 : x.premium.net) / 12)}</b>/mth` : 'No extras';
+}
+function premCell(r, k) {
+  if (!r.products.length) return '–';
+  if (!r.split) return premOf(r, k);
+  return [0, 1].map((i) => `<div class="lgrp"><div class="pline">${whoBubble(r, i)}<span class="pv">${r.split[i]?.products.length ? premOf(r.split[i], k) : '–'}</span></div></div>`).join('');
 }
 function perHosp(r, fn) {
   const parts = hospParts(r);
@@ -7119,7 +7166,7 @@ function splitBlocks(r) {
     const h = x.products.find((p) => p.h);
     return `<div class="sblock${w.tone ? ` tone-${w.tone}` : w.note ? ' needs' : ''}">
       <div class="sb-who">${w.title}${x.products.some((p) => p.cv === 'SP') ? ` <b class="kidtag">+${S.kids} ${S.kids === 1 ? 'child' : 'children'}</b>` : ''}</div>
-      <div class="sb-name">${x.products.length ? policiesHtml(x.products) : 'No cover'}</div>
+      <div class="sb-name">${x.products.length ? policiesHtml(x.products, x) : 'No cover'}</div>
       <div class="sb-cost"><b>${fmtc(x.premium.net / 12)}</b>/mth${rebateNote(x)}<br>${S.want === 'HE' && x.products.length && !x.products.some((p) => p.k !== 'H') ? r.currentSplit ? 'No extras<br>' : `No extras: ${usesExtras(i) ? `cheaper for ${i === 0 ? 'you' : 'your partner'} to pay for services directly` : `no services entered for ${i === 0 ? 'you' : 'your partner'}`}<br>` : ''}${!x.products.length ? 'Services paid in full' : x.products.some((p) => p.cv === 'SP') ? `Covers ${i === 0 ? 'you' : 'your partner'} + ${S.kids === 1 ? 'child' : 'children'}` : ''}</div>
     </div>`;
   }).join('')}${ambLine(r)}</div>`;
@@ -10494,7 +10541,9 @@ function cardBadges(r) {
   const incWhat = S.want === 'H' ? '(premium + excess)' : '(premium + services)';
   const totLine = (cls = '') => `<span class="annual${cls}">${rankY1 ? 'Year 1 cost' : 'Annual cost'} <b>${fmt(r.total)}</b> ${incWhat}</span>`;
   const sb0 = saveBadge(r);
-  const tot = `<div class="cardtot">${sb0 ? '' : totLine(' solo')}<span class="rankline">${rank}</span>${mrl ? `<span class="mbline">${mrl}</span>` : ''}${(() => { const f1 = yr1(r); if (f1 == null || rankY1) return ''; if (!curNow) return `<span class="yr1">Year 1: ${fmt(f1)} (waiting periods)</span>`; // with cover now: the Year 1 total when it differs (a dearer-than-now Year 1 is a warning lower down)
+  // the rank and the probables/maybes line go in the card's "Why it's here" box
+  const mrlP = mrl ? `<p class="mbnote">${mrl.replace(/([^.])$/, '$1.')}</p>` : '';
+  const tot = `<div class="cardtot">${sb0 ? '' : totLine(' solo')}${(() => { const f1 = yr1(r); if (f1 == null || rankY1) return ''; if (!curNow) return `<span class="yr1">Year 1: ${fmt(f1)} (waiting periods)</span>`; // with cover now: the Year 1 total when it differs (a dearer-than-now Year 1 is a warning lower down)
       return ''; })()}${!curNow && yr2(r) != null && Math.abs(yr2(r) - r.total) >= 1 ? `<span class="yr2">From Year 2: ${fmt(yr2(r))} a year</span>` : ''}</div>`;
   // with existing cover, the saving leads and the total sits under it, smaller
   // the year's total cost (premiums plus your share of services) closes the saving box, or sits on its own without one
@@ -10510,7 +10559,7 @@ function cardBadges(r) {
     const mw = (() => { const lv = maybeLevels(); return lv.p && lv.m ? 'probables and maybes' : lv.p ? 'probables' : 'maybes'; })();
     const label = mk ? (mk === 'def' ? `Cheapest without the ${mw}` : `Cheapest if the ${mw} happen`) : role === 'alt1' ? 'Runner-up' : role === 'alt2' ? '2nd runner-up' : `${ordinal(list.indexOf(r) + 1)} lowest total`;
     const reason = mk ? (() => { const t0 = maybeTotals(list[0]), tr = maybeTotals(r), w = maybeWhat() || 'the probables and maybes'; return mk === 'def' ? `If only your definite services happen (none of ${w}), this costs ${fmt(rd(t0.def, tr.def))} a year less than Option #1. Option #1 is ahead once the chance of ${w} is counted.` : `If ${w} all happen, this costs ${fmt(rd(t0.all, tr.all))} a year less than Option #1. Option #1 is ahead when they're counted by how likely they are.`; })() : role === 'alt1' || role === 'alt2' ? altWhy(r) : '';
-    return { top: top([`<span class="badge rankb${role === 'alt1' ? ' silver' : role === 'alt2' ? ' bronze' : ''}">${label}</span>`]), why: `<div class="cardwhy">${curTag}${reason ? `<p class="altwhy ${role === 'alt1' ? 'silver' : 'bronze'}"><b>Why it's here:</b> ${reason}</p>` : ''}</div>`, hasWhy: !!(curTag || reason), whyMore: '' };
+    return { top: top([`<span class="badge rankb${role === 'alt1' ? ' silver' : role === 'alt2' ? ' bronze' : ''}">${label}</span>`]), why: `<div class="cardwhy">${curTag}${reason ? `<p class="altwhy ${role === 'alt1' ? 'silver' : 'bronze'}"><b>Why it's here:</b> ${reason}</p>` : `<p class="altwhy ${role === 'alt1' ? 'silver' : 'bronze'}"><b>Why it's here:</b> ${esc(rank)}.</p>`}${mrlP}</div>`, hasWhy: true, whyMore: '' };
   }
   let why = '', whyMore = '';
   // two reasons on the card (and any "But" against it); the rest under More details
@@ -10538,7 +10587,10 @@ function cardBadges(r) {
   }
   // also the best-value pick: one more line in the same story, not a second 'Why it's here'
   if (simplerPick && r === simplerPick.r) { const lc = !(recPick && r === recPick.r) && r !== list[0] ? lessThan1(r, list[0]) : ''; why += `<p class="altwhy simple"><b>${why ? 'Also simpler:' : "Why it's here:"}</b> ${esc(why ? simplerWhy(simplerPick).replace(/^Simpler: /, '') : simplerWhy(simplerPick))}${lc ? ` ${esc(lc)}.` : ''}</p>`; }
-  if (r === list[0] && nearSkipped.length && lastTopN !== 1) whyMore += `<p class="nearnote">${nearNote()}</p>`;
+  const near = r === list[0] && nearSkipped.length && lastTopN !== 1 ? nearNote() : '';
+  if (r === list[0] && !why) why = `<p class="altwhy first"><b>Why it's here:</b> ${esc(rank)}.${mrl ? ` ${mrl.replace(/([^.])$/, '$1.')}` : ''}${near ? ` ${near}` : ''}</p>`;
+  else { if (near) why += `<p class="nearnote">${near}</p>`; why += mrlP; }
+  // what else it buys goes with "Why it stands out"
   return { top: top(b), why: `<div class="cardwhy">${curTag}${why}</div>`, hasWhy: !!(curTag || why), whyMore };
 }
 // the tier a policy's own name claims ('HIF Silver Hospital' -> Silver), which can differ from its official tier
@@ -10794,6 +10846,7 @@ function factRows(r, other, vsSelf) {
 // The waiting periods on a card: one summary line ("3 waits · $10 more in Year 1") that opens to a tidy list, one wait
 // per line (who, what, how long, and when it's served or what to do), instead of a block of red text. Side by side,
 // opening one card's list opens them all (data-row), so the rows stay level.
+const mths = (n) => `${n} mth${Number(n) === 1 ? '' : 's'}`;
 function waitsBlock(r, ws, hw, tip, note, free) {
   const n = ws.length + hw.length;
   const costly = ws.filter((x) => x.cost).length;
@@ -10801,8 +10854,8 @@ function waitsBlock(r, ws, hw, tip, note, free) {
   const when = (x) => (x.cost ? `to ${fromDate(x.w)}` : x.pre ? 'served before braces start' : x.nox ? `to ${fromDate(x.w)} · no extra cost here` : x.timed ? `buy from ${fromDate(x.w)}` : `book from ${fromDate(x.w)}`);
   const li = (cls, who, what, len, sub) => `<li class="wi${cls ? ` ${cls}` : ''}">${who ? `<span class="wwho">${who}</span>` : ''}<span class="wwhat">${what}</span>${len ? `<span class="wlen">${len}</span>` : ''}${sub ? `<span class="wwhen">${sub}</span>` : ''}</li>`;
   const items = [
-    ...ws.map((x) => li(x.cost ? 'cost' : '', x.who != null && r.split ? whoBubble(r, x.who) : '', `${esc(x.g)}${x.up ? ' <span class="wup">higher benefit</span>' : ''}`, `${x.w} mo`, esc(when(x)))),
-    ...hw.map((t) => { const m = String(t).match(/^([^:]+):\s*(\d+)[\u2011-]month wait,?\s*(.*)$/); return m ? li('hosp', '', esc(m[1]), `${m[2]} mo`, esc(m[3].replace(/^\(|\)$/g, ''))) : li('hosp', '', esc(t), '', ''); }),
+    ...ws.map((x) => li(x.cost ? 'cost' : '', x.who != null && r.split ? (x.who === 0 ? 'You' : 'Partner') : '', `${esc(x.g)}${x.up ? ' <span class="wup">higher benefit</span>' : ''}`, mths(x.w), esc(when(x)))),
+    ...hw.map((t) => { const m = String(t).match(/^([^:]+):\s*(\d+)[\u2011-]month wait,?\s*(.*)$/); return m ? li('hosp', '', esc(m[1]), mths(m[2]), esc(m[3].replace(/^\(|\)$/g, ''))) : li('hosp', '', esc(t), '', ''); }),
   ];
   return `<details class="wsum" data-row="card-waits"><summary><span class="wlab">Waiting periods</span><span class="wsumv">${sum}</span></summary><div class="wbody"><ul class="wlist">${items.join('')}</ul>${tip ? `<div class="wtip">About waiting periods${tip}</div>` : ''}</div></details>`;
 }
