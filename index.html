@@ -6259,7 +6259,7 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
   const why = cb.why;
   // "Important details": what's good about it (ticks), then the warnings, under one heading
   const ticks = (() => { const w = whyLine(r, topNow); return w ? w.replace(/^<b>Why it stands out<\/b>/, '') : ''; })();
-  const stand = ticks || crit.length || cb.whyMore ? `<div class="whyline"><b>Important details</b>${ticks}${(cb.whyMore || '').replace(/<b>Also buys<\/b>/, '<b class="sub">Also buys</b>')}${crit.length ? `<div class="critlist">${crit.join('')}</div>` : ''}</div>` : '';
+  const stand = ticks || crit.length || cb.whyMore ? `<div class="whyline"><b>Important details</b><div class="stgood">${ticks}${(cb.whyMore || '').replace(/<b>Also buys<\/b>/, '<b class="sub">Also buys</b>')}</div>${crit.length ? `<div class="critlist">${crit.join('')}</div>` : ''}</div>` : '';
   return `<article class="panel card ${i === 0 ? 'first' : 'compact'}" data-num="#${lastList.indexOf(r) + 1}">
     ${cb.top}
     <div class="head"><div><div class="fund">${r.split ? 'Separate policies for each of you' : r.mixed ? 'Hospital and extras · 2 funds' : r.products.length > 1 ? 'Hospital and extras · 1 fund' : 'One policy'}${ambFundTag(r)}</div>${r.split ? splitBlocks(r) : oneBlock(r)}</div></div>
@@ -6930,7 +6930,7 @@ function alignCards() {
   const blocks = ['.cardtop .badges', '.mhead', '.cardtop', '.cardwhy', '.cardstand', '.cardcrit', '.head .fund', '.head h3', '.head', '.price', '.pills', '.cardwarn', '.cardinfo', '.coverdiff', '.coverdiff .lose', '.cardmid', '.cardtot .totln', '.cardtot', '.whymore', '.cardx > summary'];
   for (const c of cards) {
     for (const sel of blocks) { const el = c.querySelector(sel); if (el) el.style.minHeight = ''; }
-    c.querySelectorAll('table.bd > tbody > tr, table.bd > tr, li.s, details.more > summary, ul.notes > li, .prow, .sblocks, .sblocks > .sblock, .sb-name, .sb-who, .sb-line, .wlist, .wlist > li, .wsum > summary, .coverdiff, .coverdiff > div, .whyline, .fact, .fact > dt, .savebadge, .savebadge > span').forEach((e) => { e.style.height = ''; e.style.minHeight = ''; });
+    c.querySelectorAll('table.bd > tbody > tr, table.bd > tr, li.s, details.more > summary, ul.notes > li, .prow, .sblocks, .sblocks > .sblock, .sb-name, .sb-who, .sb-line, .stgood, .critlist > *, .wlist, .wlist > li, .wsum > summary, .coverdiff, .coverdiff > div, .whyline, .fact, .fact > dt, .savebadge, .savebadge > span').forEach((e) => { e.style.height = ''; e.style.minHeight = ''; });
   }
   // the red warnings and extra reasons: an empty box takes no room unless a card beside it has one (then it keeps that space)
   const sideBySide = cards.length > 1 && cards[0].offsetTop === cards[1].offsetTop;
@@ -6971,6 +6971,9 @@ function alignCards() {
     same(fs);
   }
   // fund line and policy name first, so "One family policy…" sits on the same line on every card
+  // important details: the ticks, then each warning, level across cards
+  same(cards.map((c) => c.querySelector('.cardstand .stgood')));
+  { const ls = cards.map((c) => [...(c.querySelector('.cardstand .critlist')?.children || [])]); const n = Math.max(0, ...ls.map((l) => l.length)); for (let i = 0; i < n; i++) same(ls.map((l) => l[i])); }
   for (const sel of blocks.slice(0, 9)) same(cards.map((c) => c.querySelector(sel)));
   // services in open breakdowns: same service on the same line in every card
   for (const key of ['card-cost', 'card-back']) {
@@ -8026,7 +8029,7 @@ function whyLine(r, top, max = 3) {
     // only true when the other partner's policy really leaves pregnancy out
     // (once: a cheaper card shown with the same arrangement already says it)
     const sameShape = (x) => x.split && [0, 1].every((i) => (x.split[i]?.products.find((p) => p.h)?.h.cats.PregnancyBirth === 'Y') === hasPreg(i));
-    if (need != null && hasPreg(need) && !hasPreg(1 - need) && !others.some((x) => x.total < r.total - 0.5 && sameShape(x))) bits.push(`Only ${need === 0 ? 'you pay' : 'your partner pays'} for pregnancy cover`);
+    if (need != null && hasPreg(need) && !hasPreg(1 - need)) bits.push(`Only ${need === 0 ? 'you pay' : 'your partner pays'} for pregnancy cover`);
     else if (!same && !unusedPartnerExtras(r) && hp[0] && hp[1] && hp[0].id !== hp[1].id && neededBy(0).size !== neededBy(1).size && r.total <= top[0].total + 0.5) {
       // only when the needs really differ, the partner who asked for more has the higher level, and it's the cheapest card
       const more = neededBy(0).size > neededBy(1).size ? 0 : 1;
