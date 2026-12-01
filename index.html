@@ -854,6 +854,17 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 .altwhy.bronze { background: var(--bronze-soft); }
 .altwhy.cur { margin-bottom: 6px; }
 .altwhy.first { background: var(--accent-soft); }
+.pnote.rec .rectab { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 12px; table-layout: fixed; }
+.pnote.rec .rectab th, .pnote.rec .rectab td { padding: 3px 4px 3px 0; text-align: right; font-weight: 500; vertical-align: top; }
+.pnote.rec .rectab th:first-child { text-align: left; width: 31%; font-weight: 600; color: var(--fg); }
+.pnote.rec .rectab thead th { font-size: 10.5px; cursor: help; color: var(--muted); font-weight: 500; line-height: 1.25; vertical-align: bottom; }
+.pnote.rec .rectab tbody tr + tr { border-top: 1px solid var(--line); }
+.pnote.rec .rectab td { color: var(--fg); font-variant-numeric: tabular-nums; }
+.pnote.rec .rectab td.dn { color: var(--warn); font-weight: 700; }
+.pnote.rec .rectab td.up { color: var(--good); font-weight: 700; }
+.pnote.rec .rectab tr.typ th, .pnote.rec .rectab tr.typ td { color: var(--muted); font-weight: 500; }
+.pnote.rec .rectab .rwho { color: var(--muted); font-weight: 500; }
+.pnote.rec .recc { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
 .savebadge .annual .nwr { display: inline; }
 .savebadge span.annual { font-size: 12px !important; }
 .savebadge .annual .ast { font-size: 10px; margin-left: 1px; line-height: 0; vertical-align: 4px; }
@@ -6032,16 +6043,31 @@ function recordLine(r) {
   if (!fundStats || !r.products?.length) return '';
   const funds = recFunds(r).map((c) => ({ c, x: fundRecord(c) })).filter((y) => y.x);
   if (!funds.length) return '';
-  const one = (y) => {
-    // the seller as the card names it ('Frank (GMHBA)'): a brand's figures are its fund's
+  // a small table, the same on every card: a row per fund and the typical fund in the state underneath; a figure
+  // clearly better or worse than typical is coloured. Uncapped gap: doctors' bills above both the no-gap and the
+  // known-gap schemes (100% less 'no gap or a known gap')
+  const st = funds.every((y) => y.x.aus) ? 'Australia' : S.stateCode;
+  const unc = (v) => (v == null ? null : Math.max(0, 100 - v));
+  const uTone = (v, t) => (v == null || t == null ? '' : v - t >= 1.5 ? 'dn' : t - v >= 1.5 && v < t * 0.6 ? 'up' : '');
+  const pc = (v) => (v == null ? '–' : v < 10 ? `${(Math.round(v * 10) / 10).toFixed(1)}%` : `${Math.round(v)}%`);
+  const cols = S.want === 'E'
+    ? [{ h: 'Extras paid back', tip: 'Share of members\u2019 extras charges paid back', v: (x) => x.s.extras, t: (x) => x.tgt.extras, tone: (v, t) => recTone(v, t) }]
+    : [{ h: 'Hospital bills', tip: 'Share of members\u2019 hospital charges the fund covered', v: (x) => x.s.hosp, t: (x) => x.tgt.hosp, tone: (v, t) => recTone(v, t) },
+      { h: 'No-gap doctors', tip: 'Share of doctors\u2019 bills in hospital with nothing to pay', v: (x) => x.s.nogap, t: (x) => x.tgt.nogap, tone: (v, t) => recTone(v, t) },
+      { h: 'Uncapped gaps', tip: 'Share of doctors\u2019 bills above both the no-gap and known-gap schemes (lower is better)', v: (x) => unc(x.s.known), t: (x) => unc(x.tgt.known), tone: uTone }];
+  const nameOf = (y) => {
     const pr = r.products.find((p) => p.f === y.c && (S.want === 'E' ? p.k !== 'H' : p.k !== 'E')) || r.products.find((p) => p.f === y.c);
-    const nm = `${esc(pr ? provName(pr) : recShort(y.c))}${y.x.aus ? ' (Australia-wide)' : ''}`;
-    const bn = [pr?.br ? `${meta?.funds?.[pr.f]?.brands?.[pr.br]?.name || pr.br} is a ${recShort(pr.f)} brand: these are ${recShort(pr.f)}'s figures` : '', recBlendNote(y.c, y.x)].filter(Boolean).join('. ');
-    // separate policies: whose fund it is ('Yours', 'Your partner's', 'Both of yours')
-    const whose = r.split && funds.length > 1 ? (() => { const ids = r.split.map((x, i) => (x.products.some((p) => p.f === y.c && (S.want === 'E' ? p.k !== 'H' : p.k !== 'E')) ? i : -1)).filter((i) => i >= 0); return ids.length > 1 ? 'Both of you: ' : ids[0] === 1 ? 'Your partner\'s: ' : ids[0] === 0 ? 'Yours: ' : ''; })() : '';
-    return `<span class="rec-l${funds.length > 1 ? ' rec-many' : ''}">${funds.length > 1 || y.x.aus ? `<span class="rec-n">${whose}${nm}${funds.length > 1 ? '' : ':'}</span> ` : ''}${recPlain(y.c, y.x)}${bn ? `<span class="rec-b">${esc(bn)}</span>` : ''}</span>`;
+    const nm = esc(pr ? provName(pr) : recShort(y.c));
+    if (!(r.split && funds.length > 1)) return nm;
+    const ids = r.split.map((x, i) => (x.products.some((p) => p.f === y.c && (S.want === 'E' ? p.k !== 'H' : p.k !== 'E')) ? i : -1)).filter((i) => i >= 0);
+    return `${nm} <span class="rwho">${ids.length > 1 ? '(both)' : ids[0] === 1 ? '(partner)' : '(you)'}</span>`;
   };
-  return `<span class="pnote rec"><span class="rec-h">Fund track record</span>${funds.map(one).join('')}</span>`;
+  const rows = funds.map((y) => `<tr><th>${nameOf(y)}</th>${cols.map((c) => { const v = c.v(y.x), t = c.t(y.x); return `<td class="${c.tone(v, t) || ''}">${pc(v)}</td>`; }).join('')}</tr>`);
+  const t0 = funds[0].x;
+  rows.push(`<tr class="typ"><th>${esc(st)} typical</th>${cols.map((c) => `<td>${pc(c.t(t0))}</td>`).join('')}</tr>`);
+  const comp = funds.map((y) => ({ y, t: complaintTone(y.x.f) })).filter((z) => z.t);
+  const compTxt = comp.map((z) => `${funds.length > 1 ? `${esc(recShort(z.y.c))}: ` : ''}${z.t === 'up' ? 'fewer' : 'more'} complaints than most for its size`).join('; ');
+  return `<span class="pnote rec"><span class="rec-h">Fund track record</span><table class="rectab"><thead><tr><th></th>${cols.map((c) => `<th title="${c.tip}">${c.h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>${compTxt ? `<span class="recc">${cap1(compTxt)}.</span>` : ''}</span>`;
 }
 // the full list's compact version (one row of dots for the option's weaker fund on hospital, or its only fund)
 function recordDots(r) {
