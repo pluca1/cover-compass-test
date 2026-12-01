@@ -854,6 +854,11 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 .altwhy.bronze { background: var(--bronze-soft); }
 .altwhy.cur { margin-bottom: 6px; }
 .altwhy.first { background: var(--accent-soft); }
+.pnote.rec .recv { display: block; font-weight: 600; color: var(--fg); }
+.pnote.rec .recv.good { color: var(--good); }
+.pnote.rec .recv.weak { color: var(--warn); }
+.pnote.rec .recm { display: block; font-size: 12px; color: var(--muted); }
+.pnote.rec .recm::before { content: "\2022"; margin-right: 6px; }
 .coverdiff.empty { border: 0; padding: 0; }
 .pills > .pillh { display: block; color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
 .cardstand .critlist { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
@@ -5978,6 +5983,26 @@ function recDots(code, x, compact = false) {
   return out.join('');
 }
 const pc0 = (v) => (v == null ? '' : `${Math.round(v)}%`);
+// The card's track record in plain words: one verdict, then only the measures that are clearly better or worse than
+// a typical fund in the state (or than your levels, while only funds meeting them are compared)
+function recPlain(code, x) {
+  const { s, f } = x;
+  const st = x.aus ? 'Australian' : S.stateCode;
+  const mine = (k) => recFilterOn() && !recAny(k) && recLevel(k) !== recMedRound(k) && k !== 'extras';
+  const vs = (k, v) => `${pc0(v)} (${mine(k) ? 'your level' : `typical ${st} fund`} ${pc0(x.tgt[k])})`;
+  const items = [];
+  if (S.want === 'E') items.push({ t: recTone(s.extras, x.tgt.extras), l: `Extras charges paid back: ${vs('extras', s.extras)}` });
+  else {
+    items.push({ t: recTone(s.hosp, x.tgt.hosp), l: `Hospital bills fully covered: ${vs('hosp', s.hosp)}` });
+    items.push({ t: recTone(s.nogap, x.tgt.nogap), l: `Doctors' bills with no gap: ${vs('nogap', s.nogap)}` });
+  }
+  const ct = complaintTone(f);
+  if (ct) items.push({ t: ct, l: `Complaints: ${ct === 'up' ? 'fewer' : 'more'} than you'd expect for its size` });
+  const up = items.filter((i) => i.t === 'up').length, dn = items.filter((i) => i.t === 'dn').length;
+  const verdict = !up && !dn ? `About average for ${st} funds` : up && !dn ? `Better than most ${st} funds` : dn && !up ? `Below average for ${st} funds` : 'Mixed: better on some measures, worse on others';
+  const cls = !up && !dn ? '' : up && !dn ? ' good' : dn && !up ? ' weak' : '';
+  return `<span class="recv${cls}">${verdict}</span>${items.filter((i) => i.t).map((i) => `<span class="recm ${i.t}">${esc(i.l)}</span>`).join('')}`;
+}
 // the card's scorecard: 'Fund track record (i)  ● Hospital bills 92%  ● No-gap doctors 94%  ● Complaints'
 function recordLine(r) {
   if (!fundStats || !r.products?.length) return '';
@@ -5990,9 +6015,9 @@ function recordLine(r) {
     const bn = [pr?.br ? `${meta?.funds?.[pr.f]?.brands?.[pr.br]?.name || pr.br} is a ${recShort(pr.f)} brand: these are ${recShort(pr.f)}'s figures` : '', recBlendNote(y.c, y.x)].filter(Boolean).join('. ');
     // separate policies: whose fund it is ('Yours', 'Your partner's', 'Both of yours')
     const whose = r.split && funds.length > 1 ? (() => { const ids = r.split.map((x, i) => (x.products.some((p) => p.f === y.c && (S.want === 'E' ? p.k !== 'H' : p.k !== 'E')) ? i : -1)).filter((i) => i >= 0); return ids.length > 1 ? 'Both of you: ' : ids[0] === 1 ? 'Your partner\'s: ' : ids[0] === 0 ? 'Yours: ' : ''; })() : '';
-    return `<span class="rec-l${funds.length > 1 ? ' rec-many' : ''}">${funds.length > 1 || y.x.aus ? `<span class="rec-n">${whose}${nm}${funds.length > 1 ? '' : ':'}</span> ` : ''}${recDots(y.c, y.x)}${bn ? `<span class="rec-b">${esc(bn)}</span>` : ''}</span>`;
+    return `<span class="rec-l${funds.length > 1 ? ' rec-many' : ''}">${funds.length > 1 || y.x.aus ? `<span class="rec-n">${whose}${nm}${funds.length > 1 ? '' : ':'}</span> ` : ''}${recPlain(y.c, y.x)}${bn ? `<span class="rec-b">${esc(bn)}</span>` : ''}</span>`;
   };
-  return `<span class="pnote rec"><span class="rec-h">Fund track record in ${esc(funds.every((y) => y.x.aus) ? 'Australia' : S.stateCode)}${recInfo()}</span>${funds.map(one).join('')}</span>`;
+  return `<span class="pnote rec"><span class="rec-h">Fund track record</span>${funds.map(one).join('')}</span>`;
 }
 // the full list's compact version (one row of dots for the option's weaker fund on hospital, or its only fund)
 function recordDots(r) {
