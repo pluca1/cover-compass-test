@@ -848,6 +848,7 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 .altwhy.bronze { background: var(--bronze-soft); }
 .altwhy.cur { margin-bottom: 6px; }
 .altwhy.first { background: var(--accent-soft); }
+.pills > .pillh { display: block; color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
 .cardstand .critlist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .cardstand .whymore { margin-top: 4px; }
 .cardstand b.sub { font-size: 12.5px; color: var(--fg); }
@@ -6086,7 +6087,7 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
   const ex = r.extras;
   const hp = r.products.find((x) => x.h);
   // labels in fixed rows (tier, more/less, excess, same-day, children, other) so like sits beside like on every card
-  const lab = { tier: [], cover: [], waive: [], rec: [], other: [] };
+  const lab = { funds: [], tier: [], cover: [], waive: [], rec: [], other: [] };
   const pills = { push: (...x) => lab.other.push(...x) };
   // the same labels on every card: tier, more/less cover than now, excess (per partner for separate policies)
   const parts = hospParts(r).filter((x) => x.p);
@@ -6206,8 +6207,11 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
   }
   // the practical trade-off of separate policies or two funds
   const nFunds = fundsOf(r).size;
-  if (r.split) lab.waive.push(`<span class="pnote muted">Separate policies: ${nFunds > 1 ? `${nFunds} funds, ` : ''}a premium and a membership each, and each policy has its own excess and limits</span>`);
-  else if (r.mixed) lab.waive.push('<span class="pnote muted">Two funds: two memberships and two bills, and you claim hospital and extras from different funds</span>');
+  // how many policies and funds: always the first line under "Features", level across cards
+  if (r.split) lab.funds.push(`<span class="pnote muted">Separate policies: ${nFunds > 1 ? `${nFunds} funds, ` : ''}a premium and a membership each, and each policy has its own excess and limits</span>`);
+  else if (r.mixed) lab.funds.push('<span class="pnote muted">Two funds: two memberships and two bills, and you claim hospital and extras from different funds</span>');
+  else if (r.products.length > 1) lab.funds.push('<span class="pnote muted">One fund: hospital and extras on one membership and one bill</span>');
+  else if (r.products.length) lab.funds.push(`<span class="pnote muted">One policy${r.products[0].k === 'C' ? ' for hospital and extras' : ''}: one membership and one bill</span>`);
   // under-30s lose the age-based discount on a policy that doesn't offer it
   for (const x of parts) {
     const ages = r.split ? [adultAges()[x.i]] : adultAges();
@@ -6272,7 +6276,7 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
     ${cardFacts(r, other, vsSelf)}</div>
     <table class="bd">${rows}</table>
     <div class="cardmid">
-    <div class="cardinfo"><div class="pills">${Object.entries(lab).map(([k, v]) => `<div class="prow" data-k="${k}">${v.map(bulletNote).join('')}</div>`).join('')}</div><div class="cardwarn"></div></div>
+    <div class="cardinfo"><div class="pills"><b class="pillh">Features</b>${Object.entries(lab).map(([k, v]) => `<div class="prow" data-k="${k}">${v.map(bulletNote).join('')}</div>`).join('')}</div><div class="cardwarn"></div></div>
     ${dropsNote(r)}
     </div>
     ${waitDetails(r)}
@@ -6993,7 +6997,7 @@ function alignCards() {
   const rows = cards.map((c) => [...c.querySelectorAll('table.bd tr')]);
   const n = Math.max(...rows.map((r) => r.length));
   for (let i = 0; i < n; i++) same(rows.map((r) => r[i]), 'height');
-  for (const k of ['tier', 'cover', 'waive', 'rec', 'other']) same(cards.map((c) => c.querySelector(`.prow[data-k="${k}"]`)));
+  for (const k of ['funds', 'tier', 'cover', 'waive', 'rec', 'other']) same(cards.map((c) => c.querySelector(`.prow[data-k="${k}"]`)));
   same(cards.map((c) => c.querySelector('.pills')));
   // pills and the more/less cover box as one block, so "Waiting periods" and "Hospital cover details" line up
   // labels and notes, then the more/less cover boxes, each level across cards
