@@ -218,6 +218,12 @@ table.sbs thead th .sblock .sb-name { font-size: 13.5px; color: var(--fg); }
 .withplus > .plusbtn { margin-left: 0; margin-top: 1px; }
 table.sbs tbody.sub-rows td:first-child { padding-left: 18px; box-shadow: inset 3px 0 0 var(--accent-soft); }
 table.sbs thead th .thtop { display: flex; flex-direction: column; justify-content: flex-end; }
+table.sbs thead th.thlbl { vertical-align: top; text-align: left; }
+table.sbs thead th.thlbl .thpl { display: block; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.3; }
+.paynow { display: block; margin: 4px 2px 10px; font-size: 15px; color: var(--muted); }
+.paynow > * { display: inline; }
+.paynow b { color: var(--fg); font-size: 17px; }
+.paynow span { font-size: 13px; }
 table.sbs thead th .sblock .sb-who { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
 table.sbs thead th .sblock .sb-who .kidtag { margin-left: 0; }
 table.sbs thead th .sblock b { display: inline; font-size: inherit; margin: 0; color: var(--fg); }
@@ -824,7 +830,7 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 
 .cardtot { display: flex; flex-direction: column; gap: 2px; }
 .cardtot .nowlbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: none; }
-.cardtot .rankline { font-size: 11.5px; color: var(--muted); }
+.cardtot .rankline { font-size: 12px; color: var(--muted); }
 .cardtot .mbline { font-size: 12px; font-weight: 600; color: #b26b00; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cardtot .mbline { color: #f0b45a; } }
 :root[data-theme="dark"] .cardtot .mbline { color: #f0b45a; }
@@ -948,7 +954,7 @@ body.guiding .opttab, body.home-screen .opttab, body.home-screen .optshade { dis
 /* policy boxes: hospital and extras each on their own line, same weight, small label in front */
 .sb-line { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: baseline; }
 .sb-line .sb-tag { justify-self: start; }
-.sb-line + .sb-line { margin-top: 5px; }
+.sb-line + .sb-line { margin-top: 6px; padding-top: 6px; border-top: 1.5px dotted color-mix(in srgb, var(--muted) 55%, transparent); }
 .sb-tag { display: inline-block; vertical-align: 2px; font-family: var(--font-body, inherit); font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: rgba(0,0,0,.05); border-radius: 4px; padding: 1px 5px; margin-right: 6px; }
 
 /* existing cover: step 1 hospital, step 2 extras, each with its own search */
@@ -1452,6 +1458,7 @@ table.sbs td .hstack .pline .pv { font-size: 12.5px; }
   table.sbs tr.grp td:first-child, table.sbs tr.sub td:first-child { background: transparent; }
   table.sbs tr.grp { background: var(--surface-2); }
   table.sbs thead th:first-child { display: none; }
+  table.sbs thead th .thmonth::after { content: 'premiums after rebate'; display: block; font-size: 11px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); }
   table.sbs td[colspan] { grid-column: 1 / -1; width: auto !important; }
   /* the existing-cover column is capped and each option column sized so it and Option #1 fit side by side:
      product names and figures stay readable, and you swipe for the rest */
@@ -4499,7 +4506,7 @@ function sellerOf(r) {
 // Policy names for the card boxes: hospital and extras each on their own line, equal weight, with a small label.
 function policiesHtml(ps) {
   const hs = ps.filter((p) => p.k === 'H'), es = ps.filter((p) => p.k === 'E'), cs = ps.filter((p) => p.k === 'C');
-  const line = (tag, xs) => `<span class="sb-line"><span class="sb-tag">${tag}</span><span class="sb-n">${esc(policiesLabel(xs))}</span></span>`;
+  const line = (tag, xs) => `<span class="sb-line sb-${tag.toLowerCase()}"><span class="sb-tag">${tag}</span><span class="sb-n">${esc(policiesLabel(xs))}</span></span>`;
   // every policy keeps its grey label
   const lines = [...(cs.length ? [line('Combined', cs)] : []), ...(hs.length ? [line('Hospital', hs)] : []), ...(es.length ? [line('Extras', es)] : [])];
   if (!lines.length) return esc(policiesLabel(ps));
@@ -5453,6 +5460,7 @@ function render(list, anyMap, netMap, data, current) {
   const onlyOne = top.length === 1 ? `<aside class="onlyone"><h3>Why only one option?</h3>${recFilterOn() && recFilterCount && recFilterCount.n < recFilterCount.m ? `<p>Your track record levels leave out ${recFilterCount.m - recFilterCount.n} of ${recFilterCount.m} funds${recFilterCost ? `, including a cheaper option (${esc(recFilterCost.fund)}, ${fmt(rd(list[0].total, recFilterCost.r.total))} a year less)` : ''}. Among the funds left in:</p>` : ''}<p>No other option adds anything that matters for what you entered at a price worth paying${list.length > 1 && !nearSkipped.includes(list[1]) ? `: Option #2 costs ${fmt(Math.max(1, rd(list[1].total, list[0].total)))} a year more` : ''}.</p>${nearSkipped.length ? `<p>${nearNote()}</p>` : ''}${list.length > 1 ? '<p>Every option is in <b>More health fund options</b> below: tick any to add it to the comparison.</p>' : ''}</aside>`
     // two cards: the empty third column says why, rather than looking unfinished
     : top.length === 2 && list.length > 2 ? `<aside class="onlyone"><h3>Why only two options?</h3><p>No other option adds anything that matters over these two for what you entered, at a price worth paying.</p>${nearSkipped.length ? `<p>${nearNote()}</p>` : ''}<p>Every option is in <b>More health fund options</b> below: tick any to add it to the comparison.</p></aside>` : '';
+  if (curNow) parts.push(`<p class="paynow">${noCoverNow ? 'With no cover you pay' : 'You pay now'} <b>${fmt(curNow.total)}</b>/yr <span>(${noCoverNow ? 'services in full' : S.want === 'H' ? 'premiums + excess' : 'premiums + services'})</span></p>`);
   parts.push(`<div class="top3 n${top.length}">${top.map((r, i) => card(r, i, anyMap, netMap, rowsShown)).join('')}${onlyOne}</div>`);
   // what happens when the baby arrives: once, below the cards (not on every card), whatever cover is held now
   for (const t of newbornNotes(top)) parts.push(`<div class="notice">${t}</div>`);
@@ -6780,12 +6788,12 @@ function sideBySide(cur, top, q, list = top, picked = false) {
   }));
   const pc = prosCons(cur, top);
   const glanceRow = `<tr class="pcrow"><td>At a glance<span class="sm">${cur ? (noCoverNow ? 'compared with having no cover' : 'compared with your existing cover') : `compared with Option #${topNowRank(top, top[0])}`}</span></td>${cols.map((c) => `<td class="${c.cls}">${c.r === cur ? curGlance(c.r) : pc.get(c.r) || ''}</td>`).join('')}</tr>`;
-  const head = cols.map((c) => `<th class="${c.cls}"><div class="thtop"><span class="thk">${c.head}${c.r === cur ? '' : `<button type="button" class="unpick" data-unpick="${esc(keyOf(c.r))}" aria-label="Remove ${esc(c.head)} from the comparison" title="Remove from comparison">&times;</button>`}</span><b>${!c.r.products.length ? 'No cover now' : c.r.split ? 'Two separate policies' : c.r.mixed ? 'Two policies · 2 funds' : 'One policy'}${c.r === cur ? '' : ambFundTag(c.r)}</b></div>${c.r.products.length ? (() => { const m = monthPrem(c.r), d = cur && c.r !== cur && cur.products.length ? Math.round(m) - Math.round(monthPrem(cur)) : 0; return `<div class="thmonth"><span class="thm1"><b>${fmt(m)}</b>/mth${Math.abs(d) >= 1 ? ` <span class="${d < 0 ? 'mdn' : 'mup'}">(${fmt(Math.abs(d))} ${d < 0 ? 'cheaper' : 'more expensive'})</span>` : ''}</span><span class="sm">premiums after rebate</span></div>`; })() : ''}${!c.r.products.length ? `<div class="nocov">You pay for your services yourself${c.r.mls ? ', plus the Medicare levy surcharge' : ''}.</div>` : c.r.split ? splitBlocks(c.r) : oneBlock(c.r)}${c.r.products.some((p) => notOpenNote(p)) ? `<span class="hint">${esc(notOpenNote(c.r.products.find((p) => notOpenNote(p))).replace(/^./, (x) => x.toUpperCase()))}</span>` : ''}</th>`).join('');
+  const head = cols.map((c) => `<th class="${c.cls}"><div class="thtop"><span class="thk">${c.head}${c.r === cur ? '' : `<button type="button" class="unpick" data-unpick="${esc(keyOf(c.r))}" aria-label="Remove ${esc(c.head)} from the comparison" title="Remove from comparison">&times;</button>`}</span>${!c.r.products.length ? '<b>No cover now</b>' : c.r !== cur && ambFundTag(c.r) ? `<b>${ambFundTag(c.r).replace(/^ \+ /, '+ ')}</b>` : ''}</div>${c.r.products.length ? (() => { const m = monthPrem(c.r), d = cur && c.r !== cur && cur.products.length ? Math.round(m) - Math.round(monthPrem(cur)) : 0; return `<div class="thmonth"><span class="thm1"><b>${fmt(m)}</b>/mth${Math.abs(d) >= 1 ? ` <span class="${d < 0 ? 'mdn' : 'mup'}">(${fmt(Math.abs(d))} ${d < 0 ? 'cheaper' : 'more expensive'})</span>` : ''}</span></div>`; })() : ''}${!c.r.products.length ? `<div class="nocov">You pay for your services yourself${c.r.mls ? ', plus the Medicare levy surcharge' : ''}.</div>` : c.r.split ? splitBlocks(c.r) : oneBlock(c.r)}${c.r.products.some((p) => notOpenNote(p)) ? `<span class="hint">${esc(notOpenNote(c.r.products.find((p) => notOpenNote(p))).replace(/^./, (x) => x.toUpperCase()))}</span>` : ''}</th>`).join('');
   return `<section class="panel sbs-panel${picked ? ' picked' : ''}"><details class="restdet sbsdet"${S.sbsOpen ? ' open' : ''}><summary><h2 class="ph">${cur ? (cur.products.length ? 'Compare to existing' : 'Compare with no cover') : 'Compare options'}</h2></summary>
     <p class="pickline">${picked ? `Showing the ${top.length} option${top.length === 1 ? '' : 's'} you picked. <button type="button" class="linkbtn" id="pickReset">Back to ${lastTopN === 1 ? 'your best option' : `the top ${lastTopN}`}</button>` : `Showing ${lastTopN === 1 ? 'your best option' : `the top ${lastTopN}`}. Untick one on its card to take it out, or tick any option in the list below to add it (up to 3).`}</p>
     ${cur && !noCoverNow ? `<p class="hint" style="padding:4px 16px 0;margin:0">If you switch, waiting periods you've already served carry over for the same level of cover. You'd serve new waits only on benefits that are higher or new.</p>` : ''}
     <p class="sbs-scroll${cols.length > 4 ? '' : ' mob'}">${cols.length > 4 ? 'Scroll sideways to see every option' : 'Swipe sideways to see each option'} &rarr;</p>
-    <div class="sbs-wrap"><table class="sbs${cur ? ' hascur' : ''}" style="--nc:${cols.length};--nc1:${Math.max(1, cols.length - 1)};min-width:${140 + cols.length * (cols.length > 4 ? 165 : 120)}px"><thead><tr><th></th>${head}</tr></thead><tbody>${glanceRow}${rows.join('')}</tbody></table></div></details></section>`;
+    <div class="sbs-wrap"><table class="sbs${cur ? ' hascur' : ''}" style="--nc:${cols.length};--nc1:${Math.max(1, cols.length - 1)};min-width:${140 + cols.length * (cols.length > 4 ? 165 : 120)}px"><thead><tr><th class="thlbl"><span class="thpl">Premiums after rebate</span></th>${head}</tr></thead><tbody>${glanceRow}${rows.join('')}</tbody></table></div></details></section>`;
 }
 
 // ---------------------------------------------------------------- what makes up "back" and "gap"
@@ -6903,7 +6911,7 @@ function alignCards() {
   const blocks = ['.cardtop .badges', '.mhead', '.cardtop', '.cardwhy', '.cardcrit', '.head .fund', '.head h3', '.head', '.price', '.pills', '.cardwarn', '.cardinfo', '.coverdiff', '.coverdiff .lose', '.cardmid', '.cardtot .totln', '.cardtot', '.whymore', '.cardx > summary'];
   for (const c of cards) {
     for (const sel of blocks) { const el = c.querySelector(sel); if (el) el.style.minHeight = ''; }
-    c.querySelectorAll('table.bd > tbody > tr, table.bd > tr, li.s, details.more > summary, ul.notes > li, .prow, .sblocks, .sblocks > .sblock, .sb-name, .sb-who, .whyline, .fact, .fact > dt, .savebadge, .savebadge > span').forEach((e) => { e.style.height = ''; e.style.minHeight = ''; });
+    c.querySelectorAll('table.bd > tbody > tr, table.bd > tr, li.s, details.more > summary, ul.notes > li, .prow, .sblocks, .sblocks > .sblock, .sb-name, .sb-who, .sb-line, .whyline, .fact, .fact > dt, .savebadge, .savebadge > span').forEach((e) => { e.style.height = ''; e.style.minHeight = ''; });
   }
   // the red warnings and extra reasons: an empty box takes no room unless a card beside it has one (then it keeps that space)
   const sideBySide = cards.length > 1 && cards[0].offsetTop === cards[1].offsetTop;
@@ -6925,7 +6933,10 @@ function alignCards() {
   same(cards.map((c) => c.querySelector('.cardtot .totln')));
   same(cards.map((c) => c.querySelector('.cardtot')));
   same(cards.map((c) => c.querySelector('.sblocks > .sblock:first-child .sb-who')));
+  same(cards.map((c) => c.querySelector('.sblocks > .sblock:first-child .sb-line:first-child')));
   same(cards.map((c) => c.querySelector('.sblocks > .sblock:first-child .sb-name')));
+  same(cards.map((c) => c.querySelector('.sblocks > .sblock:nth-child(2) .sb-who')));
+  same(cards.map((c) => c.querySelector('.sblocks > .sblock:nth-child(2) .sb-line:first-child')));
   same(cards.map((c) => c.querySelector('.sblocks > .sblock:nth-child(2) .sb-name')));
   same(cards.map((c) => c.querySelector('.sblocks > .sblock:nth-child(2)')));
   same(cards.map((c) => c.querySelector('.sblocks')));
@@ -10359,7 +10370,7 @@ function maybeRankLine(r) {
     if (!topD) bits.push(`Without ${it}: ${on(L.def.r)} is ${fmt(rd(t.def, L.def.t))} cheaper.`);
     if (!topA) bits.push(`With ${it}: ${on(L.all.r)} is ${fmt(rd(t.all, L.all.t))} cheaper.`);
     const lv = maybeLevels();
-    return `Best balance, ${lv.p && lv.m ? `weighting ${what} by how likely they are` : `counting ${what} at ${lv.p ? '66%' : '33%'}`}. ${bits.join(' ')}`;
+    return `Best balance, ${lv.p && lv.m ? `weighting ${what} by how likely they are` : `counting ${what} at ${lv.p ? '66%' : '33%'}`}.`;
   }
   if (maybeCards.has(r)) return ''; // its own 'Why it's here' says it
   const b0 = maybeTotals(list[0]);
@@ -10478,13 +10489,13 @@ function cardBadges(r) {
   // the headline: the monthly premium after rebate for everything on the option (and any ambulance add-on), beside
   // what's paid now; the year's total (what the ranking and the saving are on) sits under it, smaller
   const ix = list.indexOf(r), n = list.length.toLocaleString('en-AU');
-  const rank = ix <= 0 ? (list.length === 1 ? 'The only option that fits' : `Lowest total cost of ${n} options`) : (() => { const d = rd(r.total, list[0].total); return `${d >= 1 ? `${fmt(d)} ${rankY1 ? 'more in Year 1' : 'a year more'} in total than Option #1` : d <= -1 ? `${fmt(-d)} less in total than Option #1` : 'The same total cost as Option #1'}`; })();
+  const rank = ix <= 0 ? (list.length === 1 ? 'The only option that fits' : `Lowest total cost of ${n} options`) : (() => { const d = rd(r.total, list[0].total); const why = simplerPick && r === simplerPick.r ? ' but simpler' : upPick && r === upPick.r ? ' but an upgrade' : ''; return `${d >= 1 ? `${fmt(d)}${rankY1 ? ' more in Year 1 than Option #1' : '/yr more than Option #1'}${why}` : d <= -1 ? `${fmt(-d)} less in total than Option #1` : 'The same total cost as Option #1'}`; })();
   const mrl = maybeRankLine(r);
-  const incWhat = S.want === 'H' ? '(inc excess)' : '(inc services)';
-  const totLine = (cls = '') => `<span class="annual${cls}">${rankY1 ? 'Total Year 1 cost' : 'Total annual cost'} <b>${fmt(r.total)}</b> ${incWhat}${curNow && r !== curNow && !cls ? ` <span class="nwr">v <b>${fmt(curNow.total)}</b> ${noCoverNow ? 'with no cover' : 'now'}</span>` : ''}</span>`;
+  const incWhat = S.want === 'H' ? '(premium + excess)' : '(premium + services)';
+  const totLine = (cls = '') => `<span class="annual${cls}">${rankY1 ? 'Year 1 cost' : 'Annual cost'} <b>${fmt(r.total)}</b> ${incWhat}</span>`;
   const sb0 = saveBadge(r);
   const tot = `<div class="cardtot">${sb0 ? '' : totLine(' solo')}<span class="rankline">${rank}</span>${mrl ? `<span class="mbline">${mrl}</span>` : ''}${(() => { const f1 = yr1(r); if (f1 == null || rankY1) return ''; if (!curNow) return `<span class="yr1">Year 1: ${fmt(f1)} (waiting periods)</span>`; // with cover now: the Year 1 total when it differs (a dearer-than-now Year 1 is a warning lower down)
-      return f1 - r.total >= 50 && rd(curNow.total, f1) >= 1 && !isCurrentCover(r) ? `<span class="yr1">Year 1: ${fmt(f1)}, saving ${fmt(rd(curNow.total, f1))} (waiting periods)</span>` : ''; })()}${!curNow && yr2(r) != null && Math.abs(yr2(r) - r.total) >= 1 ? `<span class="yr2">From Year 2: ${fmt(yr2(r))} a year</span>` : ''}</div>`;
+      return ''; })()}${!curNow && yr2(r) != null && Math.abs(yr2(r) - r.total) >= 1 ? `<span class="yr2">From Year 2: ${fmt(yr2(r))} a year</span>` : ''}</div>`;
   // with existing cover, the saving leads and the total sits under it, smaller
   // the year's total cost (premiums plus your share of services) closes the saving box, or sits on its own without one
   const sb = sb0 ? sb0.replace(/<\/div>\s*$/, `${totLine()}</div>`) : '';
@@ -10691,7 +10702,7 @@ function alignLgrps() {
 function alignSbsHead() {
   alignLgrps();
   const ths = [...document.querySelectorAll('table.sbs thead th')].filter((t) => t.querySelector('.sblocks'));
-  for (const t of ths) t.querySelectorAll('.thtop, .sblocks, .sblock, .sb-who, .sb-name').forEach((e) => { e.style.minHeight = ''; });
+  for (const t of ths) t.querySelectorAll('.thtop, .sblocks, .sblock, .sb-who, .sb-name, .sb-line').forEach((e) => { e.style.minHeight = ''; });
   const same = (els) => {
     els = els.filter(Boolean);
     if (els.length < 2) return;
@@ -10699,11 +10710,14 @@ function alignSbsHead() {
     if (max > 0) for (const e of els) e.style.minHeight = `${max}px`;
   };
   same(ths.map((t) => t.querySelector('.thtop')));
-  for (const sel of ['.sblocks > .sblock:first-child .sb-who', '.sblocks > .sblock:first-child .sb-name', '.sblocks > .sblock:nth-child(2) .sb-who',
+  for (const sel of ['.sblocks > .sblock:first-child .sb-who', '.sblocks > .sblock:first-child .sb-line:first-child', '.sblocks > .sblock:first-child .sb-name', '.sblocks > .sblock:nth-child(2) .sb-who', '.sblocks > .sblock:nth-child(2) .sb-line:first-child',
     '.sblocks > .sblock:nth-child(2) .sb-name', '.sblocks > .sblock:first-child', '.sblocks > .sblock:nth-child(2)', '.sblocks']) {
     same(ths.map((t) => t.querySelector(sel)));
   }
   for (const t of ths) { const sb = t.querySelector('.sblocks'); const one = sb?.querySelector('.sblock.one'); if (one && sb.style.minHeight) one.style.minHeight = sb.style.minHeight; }
+  // the "Premiums after rebate" label in the left margin, level with the monthly figures
+  const lbl = document.querySelector('table.sbs thead th.thlbl .thpl'), m = document.querySelector('table.sbs thead th .thmonth');
+  if (lbl && m) { lbl.style.marginTop = '0px'; const mb = m.getBoundingClientRect(), lb = lbl.getBoundingClientRect(); lbl.style.marginTop = `${Math.max(0, mb.top + (mb.height - lb.height) / 2 - lb.top)}px`; }
 }
 
 // What an option's extras cover costs a year after rebate: the extras policies' premiums, plus the extras part of any
