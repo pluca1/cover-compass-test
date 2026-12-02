@@ -448,7 +448,7 @@ table.sbs td .pline .pv > details, table.sbs td .pline .pv > details > summary {
 .fact[data-k="xval"] dt { flex: 0 0 auto; margin-right: 6px; }
 .fact[data-k="xval"] dd { text-align: left; max-width: none; flex: 1 1 auto; }
 .fact[data-k="xval"] dd, .fact[data-k="xval"] dd * { text-align: left !important; }
-.fact[data-k="xval"] dd > :first-child { white-space: nowrap; }
+.fact[data-k="xval"] dd > :first-child { white-space: normal; }
 .fact[data-k="xval"] dt { flex: 0 0 auto; margin-right: 6px; }
 .fact[data-k="xval"] dd { white-space: normal; text-align: right; min-width: 0; }
 .fact[data-k="first"] dd { text-align: left; }
@@ -561,6 +561,8 @@ table.bd td .hint { display: block; font-size: 12px; }
 .coverdiff .cd-h { font-weight: 700; font-size: 13px; }
 .coverdiff .gain .cd-h { color: var(--good); }
 .coverdiff .lose .cd-h { color: var(--warn); }
+.coverdiff .gaps .cd-h { color: var(--fg); }
+.coverdiff .gaps ul { color: var(--muted); }
 .coverdiff ul { margin: 2px 0 0; padding-left: 18px; }
 .coverdiff ul.two { columns: 2; column-gap: 26px; list-style: none; padding-left: 0; }
 .coverdiff ul.two li { position: relative; padding-left: 13px; }
@@ -854,6 +856,7 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 .altwhy.bronze { background: var(--bronze-soft); }
 .altwhy.cur { margin-bottom: 6px; }
 .altwhy.first { background: var(--accent-soft); }
+.altwhy.extra { background: var(--silver-soft); color: var(--fg); }
 .pnote.rec .rectab { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 12px; table-layout: fixed; }
 .pnote.rec .rectab th, .pnote.rec .rectab td { padding: 3px 4px 3px 0; text-align: right; font-weight: 500; vertical-align: top; }
 .pnote.rec .rectab th:first-child { text-align: left; width: 31%; font-weight: 600; color: var(--fg); }
@@ -868,7 +871,8 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 .savebadge .annual .nwr { display: inline; }
 .savebadge span.annual { font-size: 12px !important; }
 .savebadge .annual .ast { font-size: 10px; margin-left: 1px; line-height: 0; vertical-align: 4px; }
-.savebadge span.annual:not(.solo) { white-space: nowrap; }
+.savebadge span.annual:not(.solo) { white-space: normal; }
+.savebadge span.annual .nwr { white-space: nowrap; }
 .top3 > .card { container-type: inline-size; }
 @container (max-width: 300px) { .savebadge span.annual { font-size: 11px !important; letter-spacing: -0.01em; } .savebadge span.annual b { font-size: 12px !important; } }
 .tophead .linkbtn.inl { border: 0; background: none; padding: 0; margin: 0; font-size: inherit; font-weight: 500; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
@@ -888,6 +892,8 @@ body.guiding .wrap > .grid, body.guiding #footer { visibility: hidden; }
 .cardstand .critlist .pnote.cost { color: var(--warn); }
 .cardstand .crith { color: var(--warn); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
 .cardstand .whymore { margin-top: 4px; }
+.cardstand .pnote.held { display: block; margin-top: 6px; font-size: 12.5px; color: var(--fg); }
+.cardstand .pnote.held::before { content: "\2139\FE0E  "; color: var(--muted); }
 .cardstand b.sub { font-size: 12.5px; color: var(--fg); }
 .sblock:has(.sb-line) .sb-cost { margin-top: 6px; padding-top: 6px; border-top: 1.5px dotted color-mix(in srgb, var(--muted) 55%, transparent); }
 table.sbs tr.sub.subhead td, table.sbs tr.sub.subhead td:first-child { background: var(--surface-2); position: static; width: auto; }
@@ -941,7 +947,7 @@ body.opts-closed .opttab { display: flex; }
 }
 /* badges keep their pill shape when a row wraps */
 .badges { align-items: flex-start; }
-.badge { align-self: flex-start; white-space: nowrap; line-height: 1.4; }
+.badge { align-self: flex-start; white-space: normal; line-height: 1.4; max-width: 100%; }
 body.opts-open .optclose { display: block; }
 @media (min-width: 921px) {
   body.opts-closed .grid { grid-template-columns: 0px minmax(0, 1fr); gap: 0; }
@@ -1255,7 +1261,8 @@ details.hosp-list li > span:first-child { min-width: 0; overflow-wrap: break-wor
 .mrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .mfig { font-size: 15px; font-weight: 600; white-space: nowrap; }
 .mbig { font-family: var(--font-display); font-size: 34px; line-height: 1.1; }
-.mnow { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.mnow { font-size: 14px; color: var(--muted); white-space: normal; }
+.mnow b { white-space: nowrap; }
 .mnow b { font-weight: 700; }
 .mdn { color: var(--good); }
 .mup { color: var(--bad); }
@@ -1280,7 +1287,7 @@ details.cardx > summary { font-size: 14px; padding: 8px 0 2px; border-top: 1px s
 .thmonth { margin: 6px 0 4px; font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; }
 .thmonth .thm1 { display: block; white-space: nowrap; }
 .thmonth .thm1 > b { display: inline; font-family: var(--font-display); font-size: 20px; margin: 0; }
-.thmonth .thm1 > span { display: inline; }
+.thmonth .thm1 > span { display: block; font-size: 12px; white-space: normal; }
 .thmonth .sm { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; }
 .nowbox .nowafter .nowmonth { display: block; margin-bottom: 2px; }
 .nowbox .nowafter .nowmonth .nowbig { font-size: 26px; }
@@ -3437,6 +3444,9 @@ const rd = (a, b) => Math.round(a) - Math.round(b);
 // a rounded difference d (now minus the option) said as extra cost, or 'about the same' under $1
 const dMore = (d) => (d <= -1 ? `costs ${fmt(-d)} a year more` : 'costs about the same as now');
 const fmtc = (n) => '$' + n.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// a policy box's monthly total: the hospital and extras lines as shown (to the cent) added, so the sum always checks
+const c2 = (n) => Math.round(n * 100) / 100;
+const boxMonth = (r) => (r?.hospPrem && r?.extrasPrem ? c2(r.hospPrem.net / 12) + c2(r.extrasPrem.net / 12) : r.premium.net / 12);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const defaults = () => ({
@@ -3834,7 +3844,7 @@ function syncVisibility() {
   const more = [S.funds?.length && `${S.funds.length} chosen fund${S.funds.length === 1 ? '' : 's'}`, S.want === 'HE' && S.mixFunds === false && 'hospital and extras from the same fund', S.preferred && 'preferred providers'].filter(Boolean);
   $('more-sum').textContent = more.join(', ');
   fundNotes();
-  const lhcTxt = adultLhc().map((x, i) => (x > 0 ? `${i ? 'partner' : 'you'} ${x}% loading` : null)).filter(Boolean);
+  const lhcTxt = adultLhc().map((x, i) => (x > 0 ? `${i ? 'partner' : 'you'} ${x}% loading${lhcAssumed(i) != null ? ' (assumed: not sure)' : ''}` : null)).filter(Boolean);
   $('disc-sum').textContent = lhcTxt.join(', ') || 'none';
   $('disc').hidden = allUnder31() || S.want === 'E'; // nobody old enough for a loading, or no hospital cover wanted
   const anyUsage = Object.values(S.usage || {}).some((u) => Object.keys(u).length);
@@ -4542,9 +4552,8 @@ const WHO = ['You', 'Partner'];
 // Labels for separate policies. With pregnancy cover the woman's policy is the one with it.
 // Labels and colours for each partner's policy come from the gender they chose: hers pink, his blue.
 function splitWho(r, i) {
-  const g = (S.gender || [])[i] || '';
-  const g2 = (S.gender || [])[1 - i] || '';
-  const tone = g && g === g2 ? (i === 0 ? 'his' : 'hers') : g === 'F' ? 'hers' : g === 'M' ? 'his' : '';
+  // the colour belongs to the person (you / your partner), the same in every household, never to gender
+  const tone = i === 0 ? 'his' : 'hers';
   const mine = i === 0 ? 'you' : 'your partner';
   const neutral = i === 0 ? 'Your policy' : "Partner's policy";
   if (r.currentSplit) return { title: neutral, who: '', note: '', tone, short: i === 0 ? 'You' : 'Partner' };
@@ -5094,13 +5103,26 @@ function evaluateCurrent() {
     // anyone on neither policy (e.g. children when both hold single policies) pays their services in full
     const covered = new Set([0, 1, ...mineKids, ...theirKids]);
     const fees = q.fees || {};
+    // probables and maybes count at their weight here too, and go into the with/without figures
+    const W = { p: 0.66, m: 0.33 };
     const extra = q.usage.filter((u) => !covered.has(u.person)).flatMap((u) => Array.from({ length: u.count }, () => {
       const item = CATALOGUE.find((c) => c.id === u.id);
-      return { person: u.person, id: u.id, label: item.label, fee: u.fee ?? fees[u.id] ?? item.fee, benefit: 0, basis: 'Not on either policy' };
+      const full = u.fee ?? fees[u.id] ?? item.fee, w = u.lvl ? W[u.lvl] : 1;
+      return { person: u.person, id: u.id, label: item.label, fee: Math.round(full * w * 100) / 100, benefit: 0, basis: 'Not on either policy', ...(u.lvl ? { lvl: u.lvl, maybe: true, feeIf: full, benefitIf: 0, weight: w } : {}), _full: full };
     }));
     let add = 0;
     if (extra.length && r.extras) {
       add = extra.reduce((t, l) => t + l.fee, 0);
+      const sumIf = (f) => extra.filter(f).reduce((t, l) => t + l._full, 0);
+      const dAdd = sumIf((l) => !l.lvl), pAdd = sumIf((l) => l.lvl !== 'm'), aAdd = sumIf(() => true);
+      if (r.extras.maybe || extra.some((l) => l.lvl)) {
+        const e = r.extras, oop0 = e.outOfPocket, d0 = e.outOfPocketDef ?? oop0, p0 = e.outOfPocketProb ?? d0, a0 = e.outOfPocketAll ?? oop0;
+        e.outOfPocketDef = d0 + dAdd;
+        e.outOfPocketProb = p0 + pAdd;
+        e.outOfPocketAll = a0 + aAdd;
+        e.maybe = true;
+      }
+      for (const l of extra) delete l._full;
       r.extras.lines.push(...extra);
       r.extras.totalFees += add;
       r.extras.outOfPocket += add;
@@ -5482,14 +5504,14 @@ function render(list, anyMap, netMap, data, current) {
     recHideNow = recFilterOn() && recFilterCost && recFilterCost.r.total < c.total - 0.5 ? recFilterCost : null;
     const hideTxt = recHideNow ? `The cheapest option left out (${esc(recHideNow.fund)}) costs ${fmt(rd(c.total, recHideNow.r.total))} a year less than you pay now. <button type="button" class="linkbtn" data-recfilteroff>Show every fund</button>` : '';
     parts.push(`<section class="panel nowbox">
-      ${save > 0.5 && save < 20 && !yh ? `<div class="bigsave same"><div>About what you pay now <span class="sm bsnote">Option #1 is ${fmt(save)} a year cheaper${c.products.length ? (curFails().length ? `, and unlike your cover it meets what you asked for: yours has ${esc(curFails().join(' and '))}` : curMissNow.length ? `, and it includes ${esc(catsSummary(curMissNow, true))}, which your cover doesn't` : ', so there\'s little reason to switch on price alone') : ''}.</span></div></div>` : save > 0.5 ? `<div class="bigsave${yh ? ' hasyrs' : ''}"><div>${c.products.length ? 'Switch and save' : 'Take out cover and save'} ${(() => { const mr0 = !yh && !np0 ? maybeSaveRange(list[0]) : null; return yh ? `up to ${yh.head(saveInfo(c, list[0], np0))}` : mr0 && !mr0.upTo ? `<span class="nw"><b>${mr0.txt}</b> a year ${saveInfo(c, list[0], np0)}</span>` : `up to <span class="nw"><b>${fmt(mr0 ? mr0.hi : save)}</b> ${rankY1 ? 'in Year 1' : 'a year'} ${saveInfo(c, list[0], np0)}</span>`; })()}${c.mls > 0 && !(list[0].mls > 0) && c.mls - (list[0].mls || 0) >= save * 0.5 ? `<span class="sm bsnote">${c.products.length ? `${c.mls - (list[0].mls || 0) >= save - 0.5 ? 'all from' : 'mostly'} the ${fmt(c.mls)} Medicare levy surcharge you pay now${c.kidsUncovered ? `, as your ${S.kids === 1 ? 'child isn\'t' : 'children aren\'t'} covered` : ''}` : `${c.mls - (list[0].mls || 0) >= save - 0.5 ? 'all from the' : 'mostly the'} Medicare levy surcharge you avoid`}</span>` : ''}${dropXNote(c, list[0])}${c.products.length && !np0 && curFails().length ? `<span class="sm bsnote">Your current cover has ${esc(curFails().join(' and '))}; Option #1 meets what you asked for.</span>` : ''}${rankY1 && !np0 ? (() => {
+      ${save > 0.5 && save < 20 && !yh ? `<div class="bigsave same"><div>About what you pay now <span class="sm bsnote">Option #1 is ${fmt(save)} a year cheaper${c.products.length ? (curFails().length ? `, and unlike your cover it meets what you asked for: yours has ${esc(curFails().join(' and '))}` : curMissNow.length ? `, and it includes ${esc(catsSummary(curMissNow, true))}, which your cover doesn't` : ', so there\'s little reason to switch on price alone') : ''}.</span></div></div>` : save > 0.5 ? `<div class="bigsave${yh ? ' hasyrs' : ''}"><div>${c.products.length ? 'Switch and save' : 'Take out cover and save'} ${(() => { const mr0 = !yh && !np0 ? maybeSaveRange(list[0]) : null; return yh ? `${anyMaybe() ? 'about ' : 'up to '}${yh.head(saveInfo(c, list[0], np0))}` : mr0 && !mr0.upTo ? `<span class="nw"><b>${mr0.txt}</b> a year ${saveInfo(c, list[0], np0)}</span>` : `up to <span class="nw"><b>${fmt(mr0 ? mr0.hi : save)}</b> ${rankY1 ? 'in Year 1' : 'a year'} ${saveInfo(c, list[0], np0)}</span>`; })()}${c.mls > 0 && !(list[0].mls > 0) && c.mls - (list[0].mls || 0) >= save * 0.5 ? `<span class="sm bsnote">${c.products.length ? `${c.mls - (list[0].mls || 0) >= save - 0.5 ? 'all from' : 'mostly'} the ${fmt(c.mls)} Medicare levy surcharge you pay now${c.kidsUncovered ? `, as your ${S.kids === 1 ? 'child isn\'t' : 'children aren\'t'} covered` : ''}` : `${c.mls - (list[0].mls || 0) >= save - 0.5 ? 'all from the' : 'mostly the'} Medicare levy surcharge you avoid`}</span>` : ''}${dropXNote(c, list[0])}${c.products.length && !np0 && curFails().length ? `<span class="sm bsnote">Your current cover has ${esc(curFails().join(' and '))}; Option #1 meets what you asked for.</span>` : ''}${rankY1 && !np0 ? (() => {
         const own = yr2(list[0]) ?? list[0].total, out = [];
         if (!yh && Math.abs(own - list[0].total) >= 1) out.push(`From Year 2: this option ${c.total - own >= 1 ? `saves ${fmt(rd(c.total, own))} a year` : `costs ${fmt(rd(own, c.total))} a year more than ${c.products.length ? 'now' : 'having no cover'}`}.`);
         if (y2Top != null && own - y2Top >= 1) out.push(`From Year 2, a different option is cheapest: ${c.total - y2Top >= 1 ? `it saves ${fmt(rd(c.total, y2Top))} a year` : `it costs ${fmt(rd(y2Top, c.total))} a year more`}, but costs more in Year 1. Choose “From Year 2” below to see it.`);
         return out.length ? `<span class="sm bsnote">${out.join(' ')}</span>` : '';
       })() : ''}${yh ? yh.tiles : ''}</div>${saveMeter(save, baseNow, yh ? (yh.treat ? ' a year over the treatment' : rankY1 ? ' in Year 1' : ' from Year 2') : '', !!yh && !yh.treat)}</div>` : `${!np0 && noHospNow() ? `<div class="bigsave same costs"><div>Your current cover has no hospital cover <span>${list[0].total - c.total >= 1 ? `Adding it costs ${fmt(rd(list[0].total, c.total))} a year more than you pay now with Option #1, the cheapest way to add it.${recRiseTxt(list[0], c)}` : 'Option #1 adds it for about what you pay now.'}</span></div></div>` : !np0 && curMissNow.length ? `<div class="bigsave same costs"><div>Your current cover doesn't include ${esc(catsSummary(curMissNow, true))}${(() => { const r = curMissNow.filter((c) => currentHospitals().some((x) => x.p.h.cats[c] === 'R')); return r.length ? `; ${r.length === curMissNow.length ? 'it covers them' : `it covers ${listCats(r.map((c) => (c === 'HospitalPsychiatric' ? 'psychiatric care' : (HOSPITAL_CATS[c] || c).toLowerCase())))}`} only in a public hospital` : ''; })()} <span>${list[0].total - c.total >= 1 ? `Option #1 is the cheapest that does${xsFail() ? ' and keeps to your excess limit' : ''}, ${fmt(rd(list[0].total, c.total))} a year more than you pay now.${recRiseTxt(list[0], c)}` : 'Option #1 is the cheapest that does.'}</span></div></div>` : np0 ? `<div class="bigsave same costs"><div>Covering ${np0.ni === 1 ? 'your partner' : 'you'}${c.parts.kidsNew && hasKids() ? ` and your ${S.kids === 1 ? 'child' : 'children'}` : ''} ${list[0].total - c.total >= 1 ? 'costs more than you pay now' : 'costs about the same as you pay now'} <span>${list[0].total - c.total >= 1 ? `${fmt(rd(list[0].total, c.total))} a year more with Option #1, the cheapest way to do it` : 'Option #1 is the cheapest way to do it'}${np0.yourSave >= 1 ? `, even after saving ${fmt(np0.yourSave)} on your own cover` : ''}.${list[0].total - c.total >= 1 ? recRiseTxt(list[0], c) : ''}</span></div></div>` : (rankY1 && !netCoverCase() ? `<div class="bigsave same costs"><div>In Year 1, staying as you are costs least <span>Waiting periods mean a new policy would pay little for the services you entered this year. ${yr2(list[0]) != null && c.total - yr2(list[0]) >= 1 ? `From Year 2, Option #1 would save ${fmt(c.total - yr2(list[0]))} a year.` : ''}</span></div></div>` : !c.products.length && S.want !== 'E' ? `<div class="bigsave same"><div>Cover for a net ${fmt(rd(list[0].total, c.total))} ${rankY1 ? 'in Year 1' : rankTreat && list[0].treat ? 'a year over the 2-year braces treatment' : 'a year'} <span class="sm bsnote">${netCoverWhy(c, list[0])}</span></div></div>` : !c.products.length ? `<div class="bigsave same costs"><div>For what you use, going without cover costs less <span>Option #1 is ${fmt(rd(list[0].total, c.total))} a year more than paying for your services yourself${c.mls ? ` (and the ${fmt(c.mls)} surcharge)` : ''}. ${S.want !== 'E' ? `Hospital cover can still be worth it: it pays for an unexpected hospital stay, and ${adultAges().every((a) => Number(a) > 0 && Number(a) <= 31) ? 'taking it out before the 1 July after you turn 31 avoids a lifetime loading' : 'every year without it adds 2% to the Lifetime Health Cover loading you’d pay later (up to 70%)'}.` : 'Extras pay off only if you use more services.'}</span></div></div>` : `${curFails().length ? `<div class="bigsave same costs"><div>Your current cover doesn't meet what you asked for <span>It has ${esc(curFails().join(' and '))}. ${list[0].total - c.total >= 1 ? `Option #1 is the cheapest that does, ${fmt(rd(list[0].total, c.total))} a year more than you pay now.${recRiseTxt(list[0], c)}` : 'Option #1 is the cheapest that does.'}</span></div></div>` : (recHideNow ? `<div class="bigsave same"><div>With your track record levels, nothing costs less than your cover <span>${hideTxt}</span></div></div>` : `<div class="bigsave same"><div>${S.want !== 'E' && keepFloor() ? 'Nothing at least as good as your cover costs less' : "You're already on the best deal for what you use"}</div>${saveMeter(0, baseNow)}</div>`)}`)}`}
       ${c.products.length && curStayGap().length && (c.hospital?.excess || 0) >= 1 ? `<p class="nowsave sm"><span class="t-cost">This counts only the ${fmt(c.hospital.excess)} excess for ${stayWord(curStayGap())}, but your existing cover doesn't pay for ${curStayGap().length > 1 || (S.hospUse?.[curStayGap()[0]]?.stays || 0) > 1 ? 'them' : 'it'}: you'd pay the hospital bill yourself or be treated as a public patient.</span></p>` : ''}
-      <p class="nowsave">${!c.products.length || np0 || curMissNow.length || curFails().length || c.products.some((p) => p.closed || p.corp || p.restricted) ? '' : (pos <= 1 ? (recHideNow ? 'Among funds that meet your track record levels, nothing costs less for what you use.' : 'Nothing costs less for what you use.') : (() => { const n = pos - 1, m = list.length, like = S.keep?.some(Boolean) || keepPending(), noun = like ? 'options with cover at least as good as yours' : 'options'; return n >= m ? (m === 1 ? `The only ${like ? 'option with cover at least as good as yours' : 'option'} costs less for what you use.` : `All ${m.toLocaleString('en-AU')} ${noun} cost less for what you use.`) : `${n.toLocaleString('en-AU')} of ${m.toLocaleString('en-AU')} ${noun} ${n === 1 ? 'costs' : 'cost'} less for what you use.`; })())}${likeForLike(c, list)}</p>
+      <p class="nowsave">${!c.products.length || np0 || curMissNow.length || curFails().length || c.products.some((p) => p.closed || p.corp || p.restricted) ? '' : (pos <= 1 ? (recHideNow ? 'Among funds that meet your track record levels, nothing costs less for what you use.' : 'Nothing costs less for what you use.') : (() => { const n = pos - 1, m = list.length, like = S.keep?.some(Boolean) || keepPending(), noun = like ? 'options with cover at least as good as yours' : 'options'; return n >= m ? (m === 1 ? `The only ${like ? 'option with cover at least as good as yours' : 'option'} costs less for what you use.` : `All ${m.toLocaleString('en-AU')} ${noun} cost less than your existing cover for what you use.`) : `${n.toLocaleString('en-AU')} of ${m.toLocaleString('en-AU')} ${noun} ${n === 1 ? 'costs' : 'cost'} less than your existing cover for what you use.`; })())}${likeForLike(c, list)}</p>
     </section>`);
   }
   const rowsShown = { amb2: top.some((r) => r.ambAddOn), excess: top.some((r) => r.hospital?.excess || r.hospital?.copay), amb: top.some((r) => r.ambulance || r.ambAddOn), mls: top.some((r) => r.mls), baby: top.some((r) => r.babyUpgrade) };
@@ -5801,8 +5823,10 @@ function fundRecord(code) {
   const lv = (k) => (recFilterOn() && !recAny(k) ? recLevel(k) : recMedRound(k));
   const tgt = { hosp: lv('hosp'), nogap: lv('nogap'), known: recMedRound('known'), extras: recMedRound('extras') };
   const b = ind[st] ? recBlend(code, st) : null;
-  if (b && REC_KEYS.some((k) => b.s[k] != null)) return { f, s: b.s, ind: ind[st], tgt: { ...ind[st], ...Object.fromEntries(Object.entries(tgt).filter(([, v]) => v != null)) }, where: st, aus: false, blend: b };
-  if (f.byState?.AUS && ind.AUS) return { f, s: f.byState.AUS, ind: ind.AUS, tgt: { ...ind.AUS, ...Object.fromEntries(Object.entries(tgt).filter(([, v]) => v != null)) }, where: 'Australia', aus: true };
+  // the state's medians, whatever levels are set (the card's 'typical' row)
+  const medOf = (base) => ({ ...base, ...Object.fromEntries(REC_KEYS.map((k) => [k, recMedRound(k)]).filter(([, v]) => v != null)) });
+  if (b && REC_KEYS.some((k) => b.s[k] != null)) return { f, s: b.s, ind: ind[st], med: medOf(ind[st]), tgt: { ...ind[st], ...Object.fromEntries(Object.entries(tgt).filter(([, v]) => v != null)) }, where: st, aus: false, blend: b };
+  if (f.byState?.AUS && ind.AUS) return { f, s: f.byState.AUS, ind: ind.AUS, med: { ...ind.AUS }, tgt: { ...ind.AUS, ...Object.fromEntries(Object.entries(tgt).filter(([, v]) => v != null)) }, where: 'Australia', aus: true };
   return null;
 }
 // The note beside a fund's figures:
@@ -6051,10 +6075,10 @@ function recordLine(r) {
   const uTone = (v, t) => (v == null || t == null ? '' : v - t >= 1.5 ? 'dn' : t - v >= 1.5 && v < t * 0.6 ? 'up' : '');
   const pc = (v) => (v == null ? '–' : v < 10 ? `${(Math.round(v * 10) / 10).toFixed(1)}%` : `${Math.round(v)}%`);
   const cols = S.want === 'E'
-    ? [{ h: 'Extras paid back', tip: 'Share of members\u2019 extras charges paid back', v: (x) => x.s.extras, t: (x) => x.tgt.extras, tone: (v, t) => recTone(v, t) }]
-    : [{ h: 'Hospital bills', tip: 'Share of members\u2019 hospital charges the fund covered', v: (x) => x.s.hosp, t: (x) => x.tgt.hosp, tone: (v, t) => recTone(v, t) },
-      { h: 'No-gap doctors', tip: 'Share of doctors\u2019 bills in hospital with nothing to pay', v: (x) => x.s.nogap, t: (x) => x.tgt.nogap, tone: (v, t) => recTone(v, t) },
-      { h: 'Uncapped gaps', tip: 'Share of doctors\u2019 bills above both the no-gap and known-gap schemes (lower is better)', v: (x) => unc(x.s.known), t: (x) => unc(x.tgt.known), tone: uTone }];
+    ? [{ h: 'Extras paid back', tip: 'Share of members\u2019 extras charges paid back', v: (x) => x.s.extras, t: (x) => x.med.extras, tone: (v, t) => recTone(v, t) }]
+    : [{ h: 'Hospital bills', tip: 'Share of members\u2019 hospital charges the fund covered', v: (x) => x.s.hosp, t: (x) => x.med.hosp, tone: (v, t) => recTone(v, t) },
+      { h: 'No-gap doctors', tip: 'Share of doctors\u2019 bills in hospital with nothing to pay', v: (x) => x.s.nogap, t: (x) => x.med.nogap, tone: (v, t) => recTone(v, t) },
+      { h: 'Uncapped gaps', tip: 'Share of doctors\u2019 bills above both the no-gap and known-gap schemes (lower is better)', v: (x) => unc(x.s.known), t: (x) => unc(x.med.known), tone: uTone }];
   const nameOf = (y) => {
     const pr = r.products.find((p) => p.f === y.c && (S.want === 'E' ? p.k !== 'H' : p.k !== 'E')) || r.products.find((p) => p.f === y.c);
     const nm = esc(pr ? provName(pr) : recShort(y.c));
@@ -6088,7 +6112,8 @@ function recLow(r) {
 function recBrand(c, rs) {
   const p = (rs || []).flatMap((r) => r.products || []).find((x) => x.f === c && x.br);
   const b = p ? provName(p) : '', f = recShort(c);
-  return b && b !== f ? `${b} (${f})` : f;
+  // a brand whose own name already says the fund ('Frank Health Insurance (GMHBA)') isn't tagged again
+  return b && b !== f ? (b.includes(f) ? b : `${b} (${f})`) : f;
 }
 function recordTip(best, cards, rankOf, list = lastList) {
   if (!fundStats || !best?.products?.length) return null;
@@ -6105,7 +6130,7 @@ function recordTip(best, cards, rankOf, list = lastList) {
     if (cards.length && cards.every((o) => below(o).length)) {
       const alt = (list || []).slice(0, 400).find((r) => !cards.includes(r) && atMed(r));
       const b = below(best)[0];
-      return { keep: true, icon: '&#9432;', h: `Every fund on these cards is below the ${st} median on at least one measure`, t: `${esc(recBrand(b.c, [best]))}: ${esc(figs(b.x))} (${meds}).${alt ? ` The cheapest option whose fund is at or above the median on both is Option #${rankOf(alt)} (${esc(recFunds(alt).map((c) => recBrand(c, [alt])).join(' + '))}), ${fmt(Math.max(1, rd(alt.total, best.total)))} a year more.` : ' No option in the list has a fund at or above the median on both.'} The figures cover all the fund's members, not your policy: ask your surgeon whether they use the fund's gap scheme before a planned operation.` };
+      return { keep: true, icon: '&#9432;', h: `Each card has a fund below the ${st} median on at least one measure`, t: `${esc(recBrand(b.c, [best]))}: ${esc(figs(b.x))} (${meds}).${alt ? ` The cheapest option whose fund is at or above the median on both is Option #${rankOf(alt)} (${esc(recFunds(alt).map((c) => recBrand(c, [alt])).join(' + '))}), ${fmt(Math.max(1, rd(alt.total, best.total)))} a year more.` : ' No option in the list has a fund at or above the median on both.'} The figures cover all the fund's members, not your policy: ask your surgeon whether they use the fund's gap scheme before a planned operation.` };
     }
     // Option #1's fund well below the median (3+ points) while another card's fund is at or above it
     for (const y of f1) {
@@ -6347,13 +6372,32 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
   // stands out, then the warnings
   const why = cb.why;
   // "Important details": what's good about it (ticks), then the warnings, under one heading
-  const ticks = (() => { const w = whyLine(r, topNow); return w ? w.replace(/^<b>Why it stands out<\/b>/, '') : ''; })();
+  // a point the 'Why it's here' box already makes (the same lower excess, say) isn't repeated under Important details
+  const whyTxt = why.replace(/<[^>]+>/g, ' ').toLowerCase();
+  const dupOfWhy = (t) => { const x = t.replace(/<[^>]+>/g, ' ').toLowerCase(); const amts = x.match(/\$[\d,]+/g) || [];
+    return ['excess', 'agreement hospital', 'categor', 'ambulance'].some((k) => x.includes(k) && whyTxt.includes(k) && amts.some((a) => whyTxt.includes(a))) || (x.trim().length > 12 && whyTxt.includes(x.trim())); };
+  const dedupe = (html) => html.replace(/<li>([\s\S]*?)<\/li>/g, (m, t) => (dupOfWhy(t) ? '' : m)).replace(/<ul class="whyticks"><\/ul>/, '').replace(/<div class="whymore"><b>[^<]*<\/b><\/div>/, '');
+  const ticks = (() => { const w = whyLine(r, topNow); return w ? dedupe(w.replace(/^<b>Why it stands out<\/b>/, '')) : ''; })();
   // "Important details": the good points. What it gives up goes in the less / more cover box below (one place)
-  const stand = ticks || cb.whyMore ? `<div class="whyline"><b>Important details</b><div class="stgood">${ticks}${(cb.whyMore || '').replace(/<b>Also buys<\/b>/, '<b class="sub">Also buys</b>')}</div></div>` : '';
+  // ambulance asked for: say plainly whether this option includes it
+  const ambTxt = !(S.amb?.need) ? '' : AMBULANCE.stateCovered.includes(S.stateCode) ? 'Ambulance: free from the state scheme'
+    : r.ambulanceCovered ? 'Ambulance: included' : r.ambAddOn ? `Ambulance: through ${esc(r.ambAddOn.p.stateScheme ? r.ambAddOn.p.n : ambName(r.ambAddOn.p))}, in the annual cost`
+    : r.ambViaPolicy ? `Ambulance: not included; an ambulance-only policy (about ${fmt(r.ambViaPolicy)} a year) is in the annual cost` : 'Ambulance: not included';
+  const ambLineTxt = ambTxt ? `<span class="pnote held amb">${ambTxt}</span>` : '';
+  const heldTxt = r.hospital?.held >= 1 ? `<span class="pnote held">Your planned stay keeps your current, higher excess for its first 12 months: ${fmt(r.hospital.held)} more than this policy's excess, already in the annual cost</span>` : '';
+  const stand = ticks || cb.whyMore || heldTxt || ambLineTxt ? `<div class="whyline"><b>Important details</b><div class="stgood">${ticks}${dedupe(cb.whyMore || '').replace(/<b>Also buys<\/b>/, '<b class="sub">Also buys</b>')}${heldTxt}${ambLineTxt}</div></div>` : '';
   // the other things worth checking (services it doesn't pay for, a higher excess, ambulance, big-ticket items)
   // join the "Less cover" list; the hospital categories and Year 1 cost are said there and in the banner already
-  const critText = (h) => h.replace(/<[^>]+>/g, '').replace(/^⚠\s*/, '').trim().replace(/^(?:your|this|the) (?:policy|option|policies) (?:doesn't|don't) pay for:?\s*/i, 'Nothing back for ');
-  const extraLose = crit.filter((x) => !/Less hospital cover than|Year 1 costs/.test(x)).map(critText);
+  // "Your partner's policy doesn't pay for: x" -> "Nothing back for x (your partner's policy)": the owner stays with the item
+  const critText = (h) => {
+    const t = h.replace(/<[^>]+>/g, '').replace(/^⚠\s*/, '').trim();
+    const m = t.match(/^(Your|Your partner's|Neither policy|This option)?\s*(?:policy )?(?:doesn't|does not|pays|don't) pay(?:s)? for:?\s*(.*)$/i) || t.match(/^Doesn't pay for:?\s*(.*)$/i);
+    if (!m) return t;
+    const owner = m.length > 2 ? m[1] : null, what = m.length > 2 ? m[2] : m[1];
+    return `Nothing back for ${what}${owner && /partner/i.test(owner) ? " (your partner's policy)" : owner && /^your$/i.test(owner) && r.split ? ' (your policy)' : ''}`;
+  };
+  // the hospital categories, the Year 1 cost and dropped big operations are said elsewhere (the list, the banner)
+  const extraLose = crit.filter((x) => !/Less hospital cover than|Year 1 costs|⚠ Drops /.test(x)).map(critText);
   const diff = dropsNote(r, extraLose);
   return `<article class="panel card ${i === 0 ? 'first' : 'compact'}" data-num="#${lastList.indexOf(r) + 1}">
     ${cb.top}
@@ -6691,6 +6735,9 @@ function keepFloor(always = false) {
 }
 
 // Categories the current cover includes that an option would not fully cover.
+// A category the person unticked from their level's list: they said they don't need it, so it isn't counted as cover
+// gained or lost
+const notWanted = (i, c) => { const u = S.hospUse?.[i]; if (!u) return false; return (meta?.tierMinimums?.[u.minTier || 'Basic'] || []).includes(c) && !(u.cats || []).includes(c); };
 function coverDrops(r) {
   const floor = keepFloor(true);
   if (!floor) return [];
@@ -6699,10 +6746,10 @@ function coverDrops(r) {
   if (r.split) {
     return [...new Set(r.split.flatMap((x, i) => {
       const h = x.products.find((p) => p.h);
-      return (floor.byPerson[i] || []).filter((c) => (!h || h.h.cats[c] !== 'Y') && catFor(c, i));
+      return (floor.byPerson[i] || []).filter((c) => (!h || h.h.cats[c] !== 'Y') && catFor(c, i) && !notWanted(i, c));
     }))];
   }
-  return floor.cats.filter((c) => opts.some((h) => h.h.cats[c] !== 'Y') && Object.keys(floor.byPerson).some((i) => floor.byPerson[i].includes(c) && catFor(c, Number(i))));
+  return floor.cats.filter((c) => opts.some((h) => h.h.cats[c] !== 'Y') && Object.keys(floor.byPerson).some((i) => floor.byPerson[i].includes(c) && catFor(c, Number(i)) && !notWanted(Number(i), c)));
 }
 
 // Hospital/extras split of an after-rebate amount, in the same style as the before-rebate split.
@@ -7039,6 +7086,14 @@ function alignCards() {
     const max = Math.max(...els.map((e) => e.getBoundingClientRect().height));
     for (const e of els) e.style[prop] = `${max}px`;
   };
+  // rows inside a list: only the same line on several cards is levelled (row i of one card and row i of another
+  // usually say different things, and levelling those just leaves gaps inside the list)
+  const sameText = (lists) => {
+    const key = (e) => e.textContent.replace(/\s+/g, ' ').trim();
+    const seen = new Map();
+    lists.forEach((l, ci) => l.forEach((e, ri) => { const k = key(e); if (!seen.has(k)) seen.set(k, []); const g = seen.get(k); if (!g.some((x) => x.ci === ci)) g.push({ ci, ri, e }); }));
+    for (const g of seen.values()) if (g.length > 1 && g.every((x) => x.ri === g[0].ri)) same(g.map((x) => x.e));
+  };
   // each line in the savings box level across cards (the sub-line can wrap differently), then the box itself
   same(cards.map((c) => c.querySelector('.savebadge > span:not(.yr1):not(.yr2)')));
   same(cards.map((c) => c.querySelector('.savebadge > .yr1')));
@@ -7089,7 +7144,7 @@ function alignCards() {
   const n = Math.max(...rows.map((r) => r.length));
   for (let i = 0; i < n; i++) same(rows.map((r) => r[i]), 'height');
   // each line within a row of features level too, so the same line sits at the same height on every card
-  for (const k of ['funds', 'tier', 'cover', 'waive', 'rec', 'other']) { const ls = cards.map((c) => [...(c.querySelector(`.prow[data-k="${k}"]`)?.children || [])]); const n = Math.max(0, ...ls.map((l) => l.length)); for (let i = 0; i < n; i++) same(ls.map((l) => l[i])); }
+  for (const k of ['funds', 'tier', 'cover', 'waive', 'rec', 'other']) sameText(cards.map((c) => [...(c.querySelector(`.prow[data-k="${k}"]`)?.children || [])]));
   for (const k of ['funds', 'tier', 'cover', 'waive', 'rec', 'other']) same(cards.map((c) => c.querySelector(`.prow[data-k="${k}"]`)));
   same(cards.map((c) => c.querySelector('.pills')));
   // pills and the more/less cover box as one block, so "Waiting periods" and "Hospital cover details" line up
@@ -7100,14 +7155,14 @@ function alignCards() {
   // the block around them is levelled instead, so what follows still lines up
   same(cards.map((c) => c.querySelector('.cardmid')));
   // waiting periods: the list level, so "About waiting periods" sits on one line across the cards
-  { const ls = cards.map((c) => [...(c.querySelector('.wsum[open] .wlist')?.children || [])]); const n = Math.max(0, ...ls.map((l) => l.length)); for (let i = 0; i < n; i++) same(ls.map((l) => l[i])); }
+  sameText(cards.map((c) => [...(c.querySelector('.wsum[open] .wlist')?.children || [])]));
   same(cards.map((c) => c.querySelector('.wsum > summary')));
   same(cards.map((c) => c.querySelector('.wsum[open] .wlist')));
   // the more / less cover boxes: each kind of section level (an empty space where a card hasn't got it), then the
   // boxes all the size of the largest
   const cds = cards.map((c) => c.querySelector('.coverdiff'));
   if (cds.filter(Boolean).length > 1) {
-    const secs = [[':scope > .newcov', 'gain newcov'], [':scope > .lose', 'lose'], [':scope > .gain:not(.newcov)', 'gain']];
+    const secs = [[':scope > .newcov', 'gain newcov'], [':scope > .lose', 'lose'], [':scope > .gaps', 'gaps'], [':scope > .gain:not(.newcov)', 'gain']];
     const has = (d, k) => !!d?.querySelector(secs[k][0]);
     secs.forEach(([sel, cls], k) => {
       const els = cds.map((d) => d?.querySelector(sel));
@@ -7118,7 +7173,7 @@ function alignCards() {
         // section starts at the top of its box)
         if (!secs.some((_, j) => j > k && has(d, j) && cds.some((o, m) => m !== i && has(o, k) && has(o, j)))) return;
         const ph = document.createElement('div'); ph.className = `${cls} cdph`; ph.setAttribute('aria-hidden', 'true');
-        if (cls === 'gain') d.append(ph); else if (cls === 'lose') { const n = d.querySelector(':scope > .newcov'); if (n) n.after(ph); else d.prepend(ph); } else d.prepend(ph);
+        if (cls === 'gain') d.append(ph); else if (cls === 'lose' || cls === 'gaps') { const n = d.querySelector(cls === 'gaps' ? ':scope > .lose, :scope > .newcov' : ':scope > .newcov'); if (n) [...d.querySelectorAll(cls === 'gaps' ? ':scope > .lose, :scope > .newcov' : ':scope > .newcov')].pop().after(ph); else d.prepend(ph); } else d.prepend(ph);
         els[i] = ph;
       });
       if (els.filter(Boolean).length > 1) same(els);
@@ -7223,7 +7278,8 @@ function limitBars(r, group, tag, one) {
     if (!byLim.has(k)) byLim.set(k, []);
     byLim.get(k).push(l);
   }
-  const bar = (who, used, cap, cut, note, shared, what) => { const full = cut || used >= cap - 0.5; return `<div class="pline">${who}<span class="pv">${what ? `<span class="lwhat">${esc(what)}</span>` : ''}<span class="lbar${full ? ' full' : ''}" title="${esc(note)}"><i style="width:${Math.max(3, Math.min(100, (100 * used) / cap)).toFixed(0)}%"></i></span><span class="lbt">${full ? `${fmt(cap)} limit reached` : `${fmt(used)} of ${fmt(cap)} limit`}</span>${shared ? `<span class="lsh">shared with ${esc(shared)}</span>` : ''}</span></div>`; };
+  // 'limit reached' only when the money says so (a sub-limit inside it is said separately)
+  const bar = (who, used, cap, cut, note, shared, what) => { const full = used >= cap - 0.5; return `<div class="pline">${who}<span class="pv">${what ? `<span class="lwhat">${esc(what)}</span>` : ''}<span class="lbar${full ? ' full' : ''}" title="${esc(note)}"><i style="width:${Math.max(3, Math.min(100, (100 * used) / cap)).toFixed(0)}%"></i></span><span class="lbt">${full ? `${fmt(cap)} limit reached` : `${fmt(used)} of ${fmt(cap)} limit${cut ? ' (a smaller sub-limit inside it is reached)' : ''}`}</span>${shared ? `<span class="lsh">shared with ${esc(shared)}</span>` : ''}</span></div>`; };
   // readable names of the categories a set of lines is in ("RemedialMassage" → "Remedial massage")
   const catNames = (xs) => [...new Set(xs.map((l) => l.cat))].map((c) => c.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/ ([A-Z])/g, (m, x) => ` ${x.toLowerCase()}`)).join(', ');
   // every line on this policy that counts against the same limit (it can be shared with other services)
@@ -7280,7 +7336,7 @@ function splitBlocks(r) {
     return `<div class="sblock${w.tone ? ` tone-${w.tone}` : w.note ? ' needs' : ''}">
       <div class="sb-who">${w.title}${x.products.some((p) => p.cv === 'SP') ? ` <b class="kidtag">+${S.kids} ${S.kids === 1 ? 'child' : 'children'}</b>` : ''}</div>
       <div class="sb-name">${x.products.length ? policiesHtml(x.products, x) : 'No cover'}</div>
-      <div class="sb-cost"><b>${fmtc(x.premium.net / 12)}</b>/mth${rebateNote(x)}${S.want === 'HE' && x.products.length && !x.products.some((p) => p.k !== 'H') ? r.currentSplit ? '<br>No extras' : `<br>No extras: ${usesExtras(i) ? `cheaper for ${i === 0 ? 'you' : 'your partner'} to pay for services directly` : `no services entered for ${i === 0 ? 'you' : 'your partner'}`}` : ''}${!x.products.length ? '<br>Services paid in full' : ''}</div>
+      <div class="sb-cost"><b>${fmtc(boxMonth(x))}</b>/mth${rebateNote(x)}${S.want === 'HE' && x.products.length && !x.products.some((p) => p.k !== 'H') ? r.currentSplit ? '<br>No extras' : `<br>No extras: ${usesExtras(i) ? `cheaper for ${i === 0 ? 'you' : 'your partner'} to pay for services directly` : `no services entered for ${i === 0 ? 'you' : 'your partner'}`}` : ''}${!x.products.length ? '<br>Services paid in full' : ''}</div>
     </div>`;
   }).join('')}${ambLine(r)}</div>`;
 }
@@ -7499,7 +7555,7 @@ function gainsBy(r) {
     r.split.forEach((x, i) => {
       const h = x.products.find((p) => p.h);
       const had = new Set(floor.byPerson[i] || []);
-      out[i] = h ? Object.entries(h.h.cats).filter(([k, v]) => v === 'Y' && !had.has(k) && catFor(k, i)).map(([k]) => k) : [];
+      out[i] = h ? Object.entries(h.h.cats).filter(([k, v]) => v === 'Y' && !had.has(k) && catFor(k, i) && !notWanted(i, k)).map(([k]) => k) : [];
     });
     return out;
   }
@@ -7507,7 +7563,7 @@ function gainsBy(r) {
   if (!hs.length) return {};
   for (const i of Object.keys(floor.byPerson)) {
     const had = new Set(floor.byPerson[i]);
-    out[i] = Object.keys(HOSPITAL_CATS).filter((k) => hs.every((h) => h.h.cats[k] === 'Y') && !had.has(k) && catFor(k, Number(i)));
+    out[i] = Object.keys(HOSPITAL_CATS).filter((k) => hs.every((h) => h.h.cats[k] === 'Y') && !had.has(k) && catFor(k, Number(i)) && !notWanted(Number(i), k));
   }
   return out;
 }
@@ -7570,9 +7626,14 @@ function lossPeople(r) {
 }
 function dropsNote(r, extra = []) {
   const xLoss0 = extrasLoss(r).map((t) => cap1(t.replace(/ \(.*\)$/, '')));
-  // extra lines (from the card): skip one the list already says (ambulance)
-  const xLoss = [...extra.filter((t) => !(/^no ambulance/i.test(t) && xLoss0.some((x) => /^no ambulance/i.test(x)))), ...xLoss0];
-  if ((S.want === 'E' || !currentHospitals().length) && !xLoss.length) return '';
+  // the card's other lines: a higher excess or ambulance held now are real losses; the rest (services it pays nothing
+  // for, no ambulance, cover a 50+ person lacks on this option and now too) aren't "less than now": a neutral list
+  const ex1 = extra.filter((t) => !(/^no ambulance/i.test(t) && xLoss0.some((x) => /^no ambulance/i.test(x))));
+  const hasNow = !!curNow?.products?.length && !noCoverNow;
+  const lossy = hasNow ? ex1.filter((t) => /^Higher excess|current policy has it/i.test(t)) : [];
+  const gaps = ex1.filter((t) => !lossy.includes(t));
+  const xLoss = [...lossy, ...xLoss0];
+  if ((S.want === 'E' || !currentHospitals().length) && !xLoss.length && !gaps.length) return '';
   // a category the option still covers, but only as a public patient (restricted), says so: it isn't gone altogether
   const restrictedOn = (c) => hospParts(r).some((x) => x.p?.h?.cats?.[c] === 'R');
   // who loses each category: when people lose different ones, each line names them
@@ -7596,7 +7657,7 @@ function dropsNote(r, extra = []) {
   // held now only as a public patient (restricted): the gain is private-hospital cover
   const wasR = (c) => currentHospitals().some((x) => x.p.h.cats?.[c] === 'R');
   const gain = gainCats.map((c) => (HOSPITAL_CATS[c] || c) + (wasR(c) ? ' (private, not just public hospital)' : '') + (!sameWho && whoWord(whoOf(c)) ? ` (${famWho(whoOf(c), r)})` : ''));
-  if (!lose.length && !gain.length && !newLine) return '';
+  if (!lose.length && !gain.length && !newLine && !gaps.length) return '';
   // a short person tag stays on the line with its category: "IVF / assisted reproduction (you)" never leaves "(you)" alone
   const list = (xs) => `<ul${xs.length > 4 ? ' class="two"' : ''}>${xs.map((x) => `<li>${esc(x).replace(/ \(([^()]{1,24})\)$/, '\u00a0($1)')}</li>`).join('')}</ul>`;
   const gainHtml = gain.length
@@ -7604,14 +7665,15 @@ function dropsNote(r, extra = []) {
       ? `<details data-row="card-gain"><summary>More cover${gw ? ` for ${gw}` : ''} than you have now (${gain.length})</summary>${list(gain)}</details>`
       : `<div class="cd-h">More cover${gw ? ` for ${gw}` : ''} than you have now</div>${list(gain)}`}</div>` : '';
   // the header names who only when it's the same for every line; the count is hospital categories (as at a glance)
-  const lw = tagLines ? '' : famWho(allLosers, r);
+  const lw = tagLines || lossy.length ? '' : famWho(allLosers, r);
   // what else is lost, named by kind (ambulance isn't extras)
   const rawX = extrasLoss(r);
   const kinds = [rawX.some((t) => /extras| back for /.test(t)) && 'extras', rawX.some((t) => /^no ambulance/.test(t)) && 'ambulance', rawX.some((t) => /^no accident/.test(t)) && 'accident cover'].filter(Boolean);
-  const cnt = loseH.length && kinds.length ? `${loseH.length} hospital categor${loseH.length === 1 ? 'y' : 'ies'}, ${kinds.join(', ')}` : loseH.length ? `${loseH.length}` : '';
+  const cnt = loseH.length && kinds.length ? `${loseH.length} hospital categor${loseH.length === 1 ? 'y' : 'ies'}, ${kinds.join(', ')}` : loseH.length ? `${loseH.length} hospital categor${loseH.length === 1 ? 'y' : 'ies'}` : '';
   const loseHead = `Less cover${lw ? ` for ${lw}` : ''} than ${['your partner', 'your child', 'your children'].includes(lw) ? 'they have' : 'you have'} now${cnt ? ` (${cnt})` : ''}`;
   const loseHtml = lose.length ? `<div class="lose">${lose.length > 14 ? `<details data-row="card-lose"><summary>${loseHead}</summary>${list(lose)}</details>` : `<div class="cd-h">${loseHead}</div>${list(lose)}`}</div>` : '';
-  return `<div class="coverdiff">${newLine}${loseHtml}${gainHtml}</div>`;
+  const gapHtml = gaps.length ? `<div class="gaps"><div class="cd-h">Not covered on this option</div>${list(gaps)}</div>` : '';
+  return `<div class="coverdiff">${newLine}${loseHtml}${gapHtml}${gainHtml}</div>`;
 }
 
 // Is the extras part worth it? Compare its premium with what it pays back for this usage.
@@ -8297,7 +8359,7 @@ function settingsText() {
   part(() => `${S.stateCode} ${coverName[effCover()] || effCover()}: ${[0, 1].slice(0, adultsCount()).map((i) => `${who(i)} ${S.ages[i]}${S.gender?.[i] || ''}`).join(', ')}${S.kids && hasKids() ? `, ${S.kids} child${S.kids > 1 ? 'ren' : ''}` : ''} · ${fmt(S.income)} · ${{ HE: 'hospital + extras', H: 'hospital only', E: 'extras only' }[S.want]} · ${S.funds?.length ? (majorFunds().every((k) => S.funds.includes(k)) && S.funds.length === majorFunds().length ? 'major funds' : `funds ${S.funds.join(', ')}`) : 'all funds'}${!S.mixFunds ? ` · hospital and extras from the same fund${(S.cover === 'C' || S.cover === 'F') && S.split ? ' (each policy)' : ''}` : ''}${(S.cover === 'C' || S.cover === 'F') && !S.split ? ' · no separate policies' : ''}${S.preferred ? ' · preferred providers' : ''}${(() => { const l = [0, 1].slice(0, adultsCount()).map((i) => [i, adultLhc()[i] || 0]).filter(([, v]) => v > 0); return l.length ? ` · LHC loading ${l.map(([i, v]) => `${who(i)} ${v}%`).join(', ')}` : ''; })()}${S.rebateTier !== '' && S.rebateTier != null ? ` · rebate tier set to ${S.rebateTier}` : ''}`);
   if (S.want !== 'E') part(() => {
     // each adult's own excess options (as the ranking uses them); children follow the policy they're on
-    const opt = (k) => { const i = Number(k); if (i >= adultsCount()) return []; return [popt(i, 'noDayExcess') && 'no same-day excess', popt(i, 'noKidsExcess') && kidsCovered() && 'no excess for children', popt(i, 'allowRestricted') && 'restricted OK', popt(i, 'maxExcess') != null && (popt(i, 'maxExcess') > 0 ? `excess up to ${fmt(popt(i, 'maxExcess'))}` : 'no excess')].filter(Boolean); };
+    const opt = (k) => { const i = Number(k); if (i >= adultsCount()) return []; return [S.hospUse?.[i]?.sport && 'sport & injuries', popt(i, 'noDayExcess') && 'no same-day excess', popt(i, 'noKidsExcess') && kidsCovered() && 'no excess for children', popt(i, 'allowRestricted') && 'restricted OK', popt(i, 'maxExcess') != null && (popt(i, 'maxExcess') > 0 ? `excess up to ${fmt(popt(i, 'maxExcess'))}` : 'no excess')].filter(Boolean); };
     const per = Object.entries(S.hospUse || {}).filter(([k]) => Number(k) < ps.length && (Number(k) < kidStart() || kidsCovered())).map(([k, u]) => {
       // described against the tier shown in the dropdown (it follows the ticks)
       const c = new Set(u.cats || []), i = Number(k), near = u.minTier || 'Basic';
@@ -8349,7 +8411,7 @@ function settingsText() {
     const r = (typeof topNow !== 'undefined' && topNow?.[i]) || null;
     const pol = r ? (r.split ? r.split.map((h, j) => `${who(j)}: ${h.products.map(pname).join(' + ')}`).join(' | ') : r.products.map(pname).join(' + ')) : '';
     const extra = [];
-    if (r) { if ((r.hospital?.held || 0) >= 1) extra.push(`incl. ${fmt(r.hospital.held)} current excess held for a planned stay`); }
+    if (r) { if ((r.hospital?.held || 0) >= 1) extra.push(`with ${fmt(r.hospital.held)} more excess for a planned stay, as the current policy's excess applies for 12 months`); }
     return `${i + 1}. ${badge || 'Option'} ${cost}${pol ? ` — ${pol}` : ''}${extra.length ? ` (${extra.join('; ')})` : ''}`;
   }).join('\n'));
   part(() => { const e = document.querySelector('#results .panel.loading'); return e && !document.querySelector('.top3 .card') ? `No options: ${e.innerText.replace(/\s+/g, ' ').slice(0, 900)}` : ''; });
@@ -8700,7 +8762,7 @@ function newCoverLine(r) {
   if (!n) return `${who}: new basic hospital cover${hasX ? ' with extras' : ''} (accidents and limited cover${curNow?.parts?.mlsNow ? ', and no Medicare levy surcharge' : ''})`;
   const need = (S.hospUse?.[ni]?.cats || []).filter((c) => hp.h.cats[c] === 'Y');
   const preg = need.includes('PregnancyBirth') ? ` (${hp.h.waits?.PregnancyBirth ?? 12}-month wait)` : '';
-  return `${who}: new ${TIER_LABEL[hp.h.tier] || hp.h.tier} cover${hasX ? ' with extras' : ''}, ${n} of ${ap.length} categories${ap.length < 38 ? ' that apply' : ''}${need.length ? ` incl. ${listCats(need, 99)}${preg}` : ''}`;
+  return `${who}: new ${TIER_LABEL[hp.h.tier] || hp.h.tier} cover${hasX ? ' with extras' : ''}, ${n} of ${ap.length} categories${ap.length < 38 ? ' that apply' : ''}${need.length ? ` ${need.length < n ? 'incl.' : 'covering'} ${listCats(need, 99)}${preg}` : ''}`;
 }
 
 // A plain-English paragraph of the result, with a copy button.
@@ -8925,9 +8987,9 @@ function insightsPanel(list, cur, netMap) {
       const ambCost = ambLost.length ? (effCover() === 'S' ? STATE_AMBULANCE[S.stateCode].single : STATE_AMBULANCE[S.stateCode].family) : 0;
       const ambTxt = ambCost && d - ambCost >= 1 ? ` With that membership the saving is about ${fmt(d - ambCost)} ${perWord()}.` : '';
       // the current cover's excess is over the limit set: say so (the options shown all keep to it)
-      const xsTxt = xsFail() ? ` (Your current cover has ${esc(xsFail())}, over your limit; every option shown keeps to it.)` : '';
+      const xsTxt = xsFail() ? ` Your current cover has ${esc(xsFail().replace(/ \(([^()]*)\)/g, ', $1'))}, over your limit; every option shown keeps to it.` : '';
       if (less) out.push({ icon: '&#36;', h: `Save ${fmt(d)} ${perWord()} by switching to Option #1`, t: `${y1Dearer(best, cur).trim()}${y1Dearer(best, cur) ? ' ' : ''}The trade-off: ${less}.${ambTxt}${ageWarn}${hearWait(best)}${coverDrops(best).length && !/new 12-month wait/.test(ageWarn) ? ` If you need that cover again later, you'd serve the waiting periods again (${coverDrops(best).every((c) => PREEX_EXEMPT.includes(c)) ? '2 months, even for a pre-existing condition' : `12 months for pre-existing conditions${coverDrops(best).some((c) => PREEX_EXEMPT.includes(c)) ? ', 2 months for psychiatric, rehab and palliative care' : ''}`}).` : ''}${xsTxt}` });
-      else out.push({ icon: '&#36;', h: `Save ${fmt(d)} ${perWord()} by switching to Option #1`, t: `${coverDelta(best, cur).xLost.length ? 'Same hospital cover, but fewer kinds of extras than you have now.' : 'Same or better cover than you have now.'}${y1Dearer(best, cur)}${hearWait(best)}` });
+      else out.push({ icon: '&#36;', h: `Save ${fmt(d)} ${perWord()} by switching to Option #1`, t: `${coverDelta(best, cur).xLost.length ? 'Same hospital cover, but fewer kinds of extras than you have now.' : usedSvcLost(best).length ? `Same hospital cover, but it pays nothing for ${esc(listCats(usedSvcLost(best).map((id) => lc1(svcShort(id))), 3))}, which your current cover pays for.` : 'Same or better cover than you have now.'}${y1Dearer(best, cur)}${hearWait(best)}` });
     }
     else if (noHospNow()) out.push({ icon: '&#43;', h: `Adding hospital cover ${dMore(d)}`, t: `You have extras only now. Option #1 is the cheapest way to add hospital cover${cur.mls ? ` (and it ends the ${fmt(cur.mls)} Medicare levy surcharge you pay now)` : ''}.${recRiseTxt(best, cur)}` });
     else if (curMissNow.length) out.push({ icon: '&#43;', h: `Getting the cover you asked for ${dMore(d)}`, t: `Your current cover doesn't include ${esc(catsSummary(curMissNow, true))}${xsFail() ? `, and it has ${esc(xsFail())}` : ''}. Option #1 is the cheapest that does.${recRiseTxt(best, cur)}` });
@@ -10056,7 +10118,7 @@ function dropsBy(r) {
     let h;
     if (r.split) h = r.split[i]?.products.find((p) => p.h);
     else h = hospParts(r)[0]?.p;
-    out[i] = (floor.byPerson[i] || []).filter((c) => (!h || h.h.cats[c] !== 'Y') && catFor(c, i));
+    out[i] = (floor.byPerson[i] || []).filter((c) => (!h || h.h.cats[c] !== 'Y') && catFor(c, i) && !notWanted(i, c));
   }
   return out;
 }
@@ -10299,7 +10361,7 @@ function altWhy(r) {
     if (!a.length) continue;
     const what = kind === 'H' ? 'hospital' : kind === 'E' ? 'extras' : 'combined policy';
     // the policy names are in the box above: only a change of hospital tier is worth saying here
-    if (kind !== 'E' && b[0]?.h && a[0].h && a[0].h.tier !== b[0].h.tier) { const nt = nameTier(a[0]); diffs.push(`${TIER_LABEL[a[0].h.tier] || a[0].h.tier} ${what} instead of ${TIER_LABEL[b[0].h.tier] || b[0].h.tier}${nt && nt !== a[0].h.tier ? ` (it's named ${TIER_LABEL[nt]}, but its cover meets ${TIER_LABEL[a[0].h.tier]})` : ''}`); }
+    if (kind !== 'E' && b[0]?.h && a[0].h && a[0].h.tier !== b[0].h.tier) { const nt = nameTier(a[0]); const oi = r.split ? r.split.findIndex((x) => x.products.includes(a[0])) : -1; diffs.push(`${TIER_LABEL[a[0].h.tier] || a[0].h.tier} ${what}${oi >= 0 ? ` for ${oi ? 'your partner' : 'you'}` : ''} instead of ${TIER_LABEL[b[0].h.tier] || b[0].h.tier}${nt && nt !== a[0].h.tier ? ` (it's named ${TIER_LABEL[nt]}, but its cover meets ${TIER_LABEL[a[0].h.tier]})` : ''}`); }
   }
   if (one.noExtras && !r.noExtras && !diffs.some((d) => d.startsWith('extras'))) diffs.push('adds an extras policy');
   if (!one.noExtras && r.noExtras) diffs.push('no extras policy');
@@ -10309,7 +10371,10 @@ function altWhy(r) {
   const y1Less = adds.filter((a) => a.startsWith('costs ')), plus = adds.filter((a) => !a.startsWith('costs '));
   const over = overCheaper.map((y) => `Over Option #${list.indexOf(y.x) + 1} (also shown) it adds ${joinWho(y.ax.slice(0, 2).map((a) => a.t))}.`).join(' ');
   const head = plus.length ? `Over Option #1 it adds ${joinWho(plus.slice(0, 3))}${y1Less.length ? `, and ${y1Less[0]}` : ''}, for ${cost}.`
-    : y1Less.length ? `Over Option #1 it ${y1Less[0]}, for ${cost}.` : over ? `It adds nothing over Option #1 and costs ${cost === 'the same price' ? 'the same' : `${cost}`}; it's here as an alternative to the other card.` : `The next cheapest different option, for ${cost}.`;
+    : y1Less.length ? `Over Option #1 it ${y1Less[0]}, for ${cost}.`
+    // what it adds over Option #1 is also on a cheaper card shown: still say it, then what it adds over that card
+    : over && addsOverK(r, one).some((a) => !a.t.startsWith('costs ')) ? `Over Option #1 it adds ${joinWho(addsOverK(r, one).filter((a) => !a.t.startsWith('costs ')).slice(0, 3).map((a) => a.t))}, for ${cost}.`
+    : over ? `It costs ${cost === 'the same price' ? 'the same as' : `${cost} than`} Option #1 for the same cover.` : `The next cheapest different option, for ${cost}.`;
   // what it gives up against Option #1, so a lower excess or more extras isn't read as more cover
   let loss = '';
   if (S.want !== 'E' && !base.some((a) => a.k === 'cats')) {
@@ -10323,7 +10388,10 @@ function altWhy(r) {
   // the first card after Option #1 far down the list: say why the options in between aren't shown
   const ix = list.indexOf(r), firstAlt = (topNow || []).filter((x) => x !== one).sort((a, b) => list.indexOf(a) - list.indexOf(b))[0] === r;
   const gap = firstAlt && ix > 1 ? (ix > 2 ? ` (Options #2–#${ix} in between are near-copies of Option #1 or add nothing that matters over it.)` : ' (Option #2 in between is a near-copy of Option #1 or adds nothing that matters over it.)') : '';
-  return `${head}${over ? ` ${over}` : ''}${loss}${xsUp}${diffs.length ? ` ${cap1(diffs.join('; '))}.` : ''}${gap}`;
+  // waits that make Year 1 much dearer than the yearly figure: said in the reason, not just in the banner
+  const y1d = rd(firstOf(r) ?? r.total, firstOf(one) ?? one.total);
+  const y1Note = !rankY1 && y1d - d > 200 ? ` In Year 1 it costs ${fmt(y1d)} more than Option #1, as its waiting periods are still running.` : '';
+  return `${head}${over ? ` ${over}` : ''}${loss}${xsUp}${y1Note}${diffs.length ? ` ${cap1(diffs.join('; '))}.` : ''}${gap}`;
 }
 // "Options #2–#5 are near-copies of this one…" (ranges joined, each number a link to its row)
 function nearNote() {
@@ -10555,8 +10623,8 @@ function maybeRankLine(r) {
   }
   if (maybeCards.has(r)) return ''; // its own 'Why it's here' says it
   const b0 = maybeTotals(list[0]);
-  if (topA && !topD) return `Cheapest of all with ${what} (${fmt(rd(b0.all, t.all))} less than Option #1)`;
-  if (topD && !topA) return `Cheapest of all without ${what} (${fmt(rd(b0.def, t.def))} less than Option #1)`;
+  if (topA && !topD && rd(b0.all, t.all) >= 1) return `Cheapest of all with ${what} (${fmt(rd(b0.all, t.all))} less than Option #1)`;
+  if (topD && !topA && rd(b0.def, t.def) >= 1) return `Cheapest of all without ${what} (${fmt(rd(b0.def, t.def))} less than Option #1)`;
   return '';
 }
 // the saving as a range: without the maybes, and with them
@@ -10567,7 +10635,8 @@ function maybeDiffs(r) {
   // three years: definite services only, plus the probables, plus everything (the weighted total lies within them)
   const sD = rd(tn.def, tr.def), sP = rd(tn.prob, tr.prob), sA = rd(tn.all, tr.all);
   const lo = Math.min(sD, sP, sA), hi = Math.max(sD, sP, sA);
-  if (hi - lo < 1) return null;
+  // a range a few dollars wide ('$130–$131') says nothing a single figure doesn't
+  if (hi - lo < 5) return null;
   return { sD, sP, sA, lo, hi };
 }
 // which outer year gives a figure: 'only your definite services' or 'all the probables and maybes'
@@ -10701,7 +10770,9 @@ function cardBadges(r) {
   const moreList = (h, xs) => (xs.length ? `<div class="whymore"><b>${esc(h)}</b><ul class="whyticks">${xs.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
   if (upPick && r === upPick.r && !(recPick && r === recPick.r)) {
     const [shown, rest] = cap(upPick.why, (t) => /^But /.test(t));
-    whyMore += moreList('Also buys', rest);
+    // drawbacks always go in the box's '–' list; "Also buys" holds only real gains
+    shown.push(...rest.filter((t) => /^But /.test(t)));
+    whyMore += moreList('Also buys', rest.filter((t) => !/^But /.test(t)));
     why = `<div class="recwhy up"><b>${upPick.more > 0.5 ? `${fmt(upPick.more)} a year more in total than Option #1, still ${fmt(upPick.saves)} less than you pay now. What the extra buys:` : (rd(curNow?.total ?? 0, r.total) >= 1 ? `Still ${fmt(rd(curNow.total, r.total))} a year less than your existing cover, and:` : 'About the same cost as your existing cover, and:')}</b><ul>${shown.map((t) => `<li${/^But /.test(t) ? ' class="con"' : ''}>${esc(t)}</li>`).join('')}</ul></div>`;
   }
   if (recPick && r === recPick.r) {
@@ -10720,10 +10791,11 @@ function cardBadges(r) {
     if (pros.length) { why = `<div class="recwhy"><b>${esc(head)}</b><ul>${pros.slice(0, 2).map((t) => `<li>${esc(t)}</li>`).join('')}${lessCon ? `<li class="con">${esc(lessCon)}</li>` : ''}</ul></div>`; whyMore += moreList('Also', pros.slice(2, 3)); }
   }
   // also the best-value pick: one more line in the same story, not a second 'Why it's here'
-  if (simplerPick && r === simplerPick.r) { const lc = !(recPick && r === recPick.r) && r !== list[0] ? lessThan1(r, list[0]) : ''; why += `<p class="altwhy simple"><b>${why ? 'Also simpler:' : "Why it's here:"}</b> ${esc(why ? simplerWhy(simplerPick).replace(/^Simpler: /, '') : simplerWhy(simplerPick))}${lc ? ` ${esc(lc)}.` : ''}</p>`; }
+  if (simplerPick && r === simplerPick.r) { const lc = !(recPick && r === recPick.r) && r !== list[0] && !/fewer hospital categor/i.test(simplerWhy(simplerPick) + why) ? lessThan1(r, list[0]) : ''; why += `<p class="altwhy simple"><b>${why ? 'Also simpler:' : "Why it's here:"}</b> ${esc(why ? simplerWhy(simplerPick).replace(/^Simpler: /, '') : simplerWhy(simplerPick))}${lc ? ` ${esc(lc)}.` : ''}</p>`; }
   const near = r === list[0] && nearSkipped.length && lastTopN !== 1 ? nearNote() : '';
   if (r === list[0] && !why) why = `<p class="altwhy first"><b>Why it's here:</b> ${esc(rank)}.${mrl ? ` ${mrl.replace(/([^.])$/, '$1.')}` : ''}${near ? ` ${near}` : ''}</p>`;
-  else { if (near) why += `<p class="nearnote">${near}</p>`; why += mrlP; }
+  // the near-copy note and the probables/maybes line sit in a quiet box of their own under the reason, not loose
+  else if (near || mrl) why += `<p class="altwhy extra">${[near, mrl ? mrl.replace(/([^.])$/, '$1.') : ''].filter(Boolean).join(' ')}</p>`;
   // what else it buys goes with "Why it stands out"
   return { top: top(b), why: `<div class="cardwhy">${curTag}${why}</div>`, hasWhy: !!(curTag || why), whyMore };
 }
@@ -10739,7 +10811,7 @@ function lessThan1(r, best) {
   const all = [...new Set(Object.values(m).flat())];
   if (!all.length) return '';
   const top = [...all].sort((a, b) => catWeight(b) - catWeight(a)).slice(0, 2).map((c) => HOSPITAL_CATS[c] || c);
-  return `But covers ${catCountPhrase(m, 'fewer', r)} than Option #1 (incl. ${listCats(top, 2)})`;
+  return `But covers ${catCountPhrase(m, 'fewer', r)} than Option #1 (${all.length > top.length ? 'incl. ' : ''}${listCats(top, 2)})`;
 }
 // an option made of exactly the policies held now (same products, both partners' on separate policies)
 function isCurrentCover(r) {
@@ -10828,7 +10900,7 @@ function oneBlock(r) {
   return `<div class="sblocks"><div class="sblock one">
     <div class="sb-who">${esc(type)}</div>
     <h3 class="sb-name">${nameHtml(r)}</h3>
-    <div class="sb-cost"><b>${fmtc(r.premium.net / 12)}</b>/mth${rebateNote(r)}${/\(not /.test(who) ? `<br>Doesn't cover ${S.kids === 1 ? 'your child' : 'your children'}` : ''}</div>
+    <div class="sb-cost"><b>${fmtc(boxMonth(r))}</b>/mth${rebateNote(r)}${/\(not /.test(who) ? `<br>Doesn't cover ${S.kids === 1 ? 'your child' : 'your children'}` : ''}</div>
   </div>${ambLine(r)}</div>`;
 }
 
@@ -10862,7 +10934,7 @@ function personCats(r) {
 // Extra cover an option gives over another, per person: { personIndex: [cats] }.
 function moreCoverThan(r, base) {
   const a = personCats(r), b = personCats(base), out = {};
-  for (const i of Object.keys(a)) out[i] = [...a[i]].filter((c) => !b[i]?.has(c));
+  for (const i of Object.keys(a)) out[i] = [...a[i]].filter((c) => !b[i]?.has(c) && !notWanted(Number(i), c));
   return out;
 }
 
@@ -10987,12 +11059,25 @@ function waitsBlock(r, ws, hw, tip, note, free) {
   // the count only: the Year 1 cost is in the savings banner's Year 1 box
   const sum = `${n} wait${n === 1 ? '' : 's'}`;
   const when = (x) => (x.cost ? `to ${fromDate(x.w)}` : x.pre ? 'served before braces start' : x.nox ? `to ${fromDate(x.w)} · no extra cost here` : x.timed ? `buy from ${fromDate(x.w)}` : `book from ${fromDate(x.w)}`);
-  const anyWho = r.split && ws.some((x) => x.who != null);
+  const anyWho = !!r.split; // separate policies: every row says whose wait it is
   const li = (cls, who, what, len, sub) => `<li class="wi${cls ? ` ${cls}` : ''}">${who ? `<span class="wwho">${who}</span>` : ''}<span class="wwhat">${what}</span>${len ? `<span class="wlen">${len}</span>` : ''}${sub ? `<span class="wwhen">${sub}</span>` : ''}</li>`;
   const items = [
     // the who in a column of its own (names line up underneath each other); the reason under the name
-    ...ws.map((x) => li(x.cost ? 'cost' : '', anyWho ? (x.who != null ? (x.who === 0 ? 'You:' : 'Partner:') : '&nbsp;') : '', esc(x.g), mths(x.w), x.up ? 'higher benefit' : '')),
-    ...hw.map((t) => { const m = String(t).match(/^([^:]+):\s*(\d+)[\u2011-]month wait,?\s*(.*)$/); return m ? li('hosp', anyWho ? '&nbsp;' : '', esc(m[1]), mths(m[2]), esc(m[3].replace(/^\(|\)$/g, ''))) : li('hosp', anyWho ? '&nbsp;' : '', esc(t), '', ''); }),
+    ...ws.map((x) => li(x.cost ? 'cost' : '', anyWho ? (x.who != null ? (x.who === 0 ? 'You:' : 'Partner:') : 'Both:') : '', esc(x.g), mths(x.w), x.up ? 'higher benefit' : '')),
+    ...hw.map((t) => {
+      const m = String(t).match(/^([^:]+):\s*(\d+)[\u2011-]month wait,?\s*(.*)$/);
+      if (!m) return li('hosp', anyWho ? (/^your child/i.test(t) ? '&nbsp;' : 'Both:') : '', esc(t), '', '');
+      // whose wait it is ('(you)', '(your partner)', '(you both)') goes in the who column, or after the name
+      let what = m[1], sub = m[3], who = '';
+      const wm = sub.match(/\s*\((you|your partner|you both)\)/);
+      if (wm) { who = wm[1]; sub = sub.replace(wm[0], ''); }
+      sub = sub.replace(/^[:,]\s*/, '').trim();
+      if (/^\(.*\)$/.test(sub) && (sub.match(/\(/g) || []).length === 1) sub = sub.slice(1, -1);
+      sub = sub.replace(/^at most funds$/, 'usually: check with the fund');
+      const whoCol = anyWho ? (who === 'you' ? 'You:' : who === 'your partner' ? 'Partner:' : /^your child/i.test(what) ? '&nbsp;' : 'Both:') : '';
+      if (!anyWho && who) what += ` (${who})`;
+      return li('hosp', whoCol, esc(what), mths(m[2]), esc(sub));
+    }),
   ];
   return `<details class="wsum" data-row="card-waits"><summary><span class="wlab">Waiting periods</span><span class="wsumv">${sum}</span></summary><div class="wbody"><ul class="wlist">${items.join('')}</ul>${tip ? `<div class="wtip">About waiting periods${tip}</div>` : ''}</div></details>`;
 }
@@ -11465,7 +11550,12 @@ function lessThanNow(r, cur) {
   if (S.want !== 'E' && currentHospitals().length) {
     const lost = coverDrops(r), n = lost.length, key = keyCats(lost);
     // who loses them, per person (the same phrase as the cards and at a glance)
-    if (n) parts.push(`${catCountPhrase(dropsBy(r), 'fewer', r)}${key.length ? ` (${n > key.length ? 'incl. ' : ''}${listCats(key, 3)})` : ''}`);
+    // the examples say whose they are when different people lose different categories
+    const gs = whoGroups(dropsBy(r));
+    const keyTxt = gs.length > 1
+      ? gs.map((g) => { const kk = keyCats(g.cats); return kk.length ? `${listCats(kk, 2)} for ${famWho(g.ids, r) || whoWord(g.ids)}` : ''; }).filter(Boolean).join('; ')
+      : key.length ? `${n > key.length ? 'incl. ' : ''}${listCats(key, 3)}` : '';
+    if (n) parts.push(`${catCountPhrase(dropsBy(r), 'fewer', r)}${keyTxt ? ` (${keyTxt})` : ''}`);
     const up = excessRiseText(r, cur);
     if (up) parts.push(up);
   }
