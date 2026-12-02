@@ -7317,8 +7317,15 @@ function limitBars(r, group, tag, one) {
     // "back" figure adds up); a sub-limit inside it reached is said on its own line, never squeezed beside the bar
     const grpOf = (l) => CATALOGUE.find((c) => c.id === l.id)?.group;
     const parts = shared && xs ? [...new Set(xs.map(grpOf).filter(Boolean))].map((g) => ({ g, v: xs.filter((l) => grpOf(l) === g).reduce((t, l) => t + l.benefit, 0) })).filter((x) => x.v >= 0.5).sort((a, b) => (a.g === group ? -1 : b.g === group ? 1 : b.v - a.v)) : [];
+    // the bar shows the weighted year (probables at 66%, maybes at 33%); if every service happened the limit would run
+    // out, which is why a capped line can sit under a bar that isn't full
+    const fullYear = (xs || []).reduce((t, l) => t + (l.benefitIf ?? l.benefit), 0);
+    const capNote = fullYear >= cap - 0.5 ? `the whole limit is used up if your probables and maybes all happen` : 'a smaller sub-limit inside it is reached';
+    // this category's own services get nothing from the shared limit once the others have used it
+    const mineHere = (xs || []).filter((l) => grpOf(l) === group);
+    const starved = shared && mineHere.length && mineHere.every((l) => (l.benefitIf ?? l.benefit) < 0.5 && /limit/.test(l.capped || '')) ? `Nothing left for ${group.toLowerCase()} once the other services use the shared limit` : '';
     const shTxt = parts.length > 1 ? `Shared: ${parts.map((x) => `${x.g === group ? x.g : x.g.toLowerCase()} ${fmt(x.v)}`).join(' + ')}` : shared ? `shared with ${shared}` : '';
-    return `<div class="pline">${who}<span class="pv">${what ? `<span class="lwhat">${esc(what)}</span>` : ''}<span class="lbar${full ? ' full' : ''}" title="${esc(note)}"><i style="width:${Math.max(3, Math.min(100, (100 * used) / cap)).toFixed(0)}%"></i></span><span class="lbt">${full ? `${fmt(cap)} limit reached` : `${fmt(used)} of ${fmt(cap)} limit`}</span>${!full && cut ? '<span class="lsh">a smaller sub-limit inside it is reached</span>' : ''}${shTxt ? `<span class="lsh">${esc(shTxt)}</span>` : ''}</span></div>`; };
+    return `<div class="pline">${who}<span class="pv">${what ? `<span class="lwhat">${esc(what)}</span>` : ''}<span class="lbar${full ? ' full' : ''}" title="${esc(note)}"><i style="width:${Math.max(3, Math.min(100, (100 * used) / cap)).toFixed(0)}%"></i></span><span class="lbt">${full ? `${fmt(cap)} limit reached` : `${fmt(used)} of ${fmt(cap)} limit`}</span>${!full && cut ? `<span class="lsh">${capNote}</span>` : ''}${shTxt ? `<span class="lsh">${esc(shTxt)}</span>` : ''}${starved ? `<span class="lsh">${esc(starved)}</span>` : ''}</span></div>`; };
   // readable names of the categories a set of lines is in ("RemedialMassage" → "Remedial massage")
   const catNames = (xs) => [...new Set(xs.map((l) => l.cat))].map((c) => c.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/ ([A-Z])/g, (m, x) => ` ${x.toLowerCase()}`)).join(', ');
   // every line on this policy that counts against the same limit (it can be shared with other services)
