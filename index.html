@@ -2598,6 +2598,26 @@ function limitFor(cat, product) {
  * opts: { fees: {id: fee}, preferred: bool }
  */
 /**
+ * A limit shared by several services: when they'd pay more than it allows, each gets the same share of what it would
+ * have paid (rather than the services counted first taking it all and the last getting nothing). What the limit pays
+ * in total is the same either way; this only decides which service the shortfall is shown against.
+ */
+function shareCap(ls, cap, why) {
+  const sum = ls.reduce((t, l) => t + Math.max(0, l.benefit), 0);
+  if (sum <= cap + 0.005) return;
+  const f = Math.max(0, cap) / sum;
+  let given = 0;
+  const pos = ls.filter((l) => l.benefit > 0);
+  pos.forEach((l, k) => {
+    // the last line takes the rounding remainder, so the lines add up to the limit exactly
+    const b = k === pos.length - 1 ? round2(Math.max(0, cap) - given) : round2(l.benefit * f);
+    if (b < l.benefit - 0.005) l.capped = why;
+    l.benefit = Math.max(0, b);
+    given = round2(given + l.benefit);
+  });
+}
+
+/**
  * Extras benefits. A service can be marked as less than certain: lvl 'p' (probably, counted at 66%) or 'm' (maybe,
  * counted at 33%). The year is costed three ways (definite services only; plus the probables; plus the maybes too) and
  * the result is weighted between them, line by line, so the lines still add up to the totals:
@@ -2784,15 +2804,7 @@ function extrasCore(product, usage, opts = {}) {
     // (LIFE_YEARS), so a single year can't use all of it and later years don't pay it again in full
     const life = lim.life != null ? (lim.s.includes('Orthodontic') ? round2(lim.life / LIFE_YEARS) : lim.life) : null;
     if (lim.life != null) for (const l of gl) l.lifeLimit = lim.life;
-    const capLines = (ls, cap, why) => {
-      let left = cap;
-      for (const l of ls) {
-        const b = Math.min(l.benefit, Math.max(0, left));
-        if (b < l.benefit) l.capped = why;
-        l.benefit = round2(b);
-        left -= b;
-      }
-    };
+    const capLines = (ls, cap, why) => shareCap(ls, cap, why);
     if (pp != null) {
       const persons = [...new Set(gl.map((l) => l.person))];
       for (const p of persons) capLines(gl.filter((l) => l.person === p), pp, `annual limit $${pp} per person reached`);
@@ -2806,15 +2818,7 @@ function extrasCore(product, usage, opts = {}) {
   }
 
   // 4b) overall caps across all extras (some products have one combined limit)
-  const capAll = (ls, cap, why) => {
-    let left = cap;
-    for (const l of ls) {
-      const b = Math.min(l.benefit, Math.max(0, left));
-      if (b < l.benefit) l.capped = why;
-      l.benefit = round2(b);
-      left -= b;
-    }
-  };
+  const capAll = (ls, cap, why) => shareCap(ls, cap, why);
   for (const r of rules) {
     if (r.overallPP != null) {
       for (const p of new Set(lines.map((l) => l.person))) {
