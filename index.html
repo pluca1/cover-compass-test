@@ -1193,7 +1193,7 @@ table.sbs .lgrp .pv:has(> .lbar) .lsh { flex-basis: 100%; }
 .sb-tag { white-space: nowrap; overflow-wrap: normal; word-break: keep-all; }
 table.sbs .sb-line { grid-template-columns: 78px minmax(0, 1fr); column-gap: 4px; }
 /* price and policy type line up with the policy names, as on the cards */
-table.sbs .sblock:has(.sb-line) .sb-cost { padding-left: 70px; }
+table.sbs .sblock:has(.sb-line) .sb-cost { padding-left: 82px; } /* the label column (78px) + its gap, so the total lines up with the prices */
 
 /* "At a glance" row: each option's pros and cons sits over its own column */
 table.sbs tr.pcrow td { padding: 8px 6px; }
@@ -1566,6 +1566,24 @@ table.rest .domtag { display: block; margin-top: 3px; font-size: 11.5px; font-we
 :root[data-theme="dark"] .opttab { background: #1d5c4d; color: #fff; }
 .gsame { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0 4px; }
 @container card (max-width: 330px) { .fact { flex-direction: column; justify-content: flex-start; gap: 2px; } .fact dt { flex: none; } .fact dd { max-width: none; text-align: left; } }
+
+/* join offers: a tab across the top of a card (Edit options > Show the funds' join offers) */
+.top3 > .card > .offertab { margin: -16px -16px 0; border-radius: calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0; background: var(--gold-soft); border-bottom: 1px dashed var(--gold); padding: 0 14px; font-size: 12.5px; }
+.top3 > .card.first > .offertab { border-radius: calc(var(--r) - 2px) calc(var(--r) - 2px) 0 0; }
+.offertab > summary { list-style: none; cursor: pointer; display: flex; gap: 8px; align-items: center; height: 34px; min-width: 0; }
+.offertab > summary::-webkit-details-marker { display: none; }
+.offertab > summary::after { content: '\25BE'; margin-left: auto; color: var(--gold); font-size: 12px; flex: none; }
+.offertab[open] > summary::after { content: '\25B4'; }
+.offertab .ot-k { flex: none; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; color: var(--gold); }
+.offertab .ot-h { font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.offertab .ot-more { flex: none; font-size: 11.5px; font-weight: 700; color: var(--gold); }
+.offertab .ot-b { padding: 0 0 10px; line-height: 1.45; color: var(--fg); }
+.offertab .ot-b p { margin: 0 0 6px; }
+.offertab .ot-b a { color: var(--accent); font-weight: 600; }
+.offertab .ot-d { color: var(--muted); font-size: 11.5px; margin: 0 !important; }
+.top3 > .card > .offertab.none { visibility: hidden; height: 34px; border: 0; }
+.top3 > .card[data-num]::before { z-index: 1; }
+@media print { .offertab { display: none !important; } }
 </style>
 
 <div class="wrap">
@@ -1668,6 +1686,8 @@ table.rest .domtag { display: block; margin-top: 3px; font-size: 11.5px; font-we
           <span><span class="lbl">Allow hospital and extras from different funds</span><br><span class="hint">For example Bupa hospital with HBF extras. Each policy gets its own rebate. Off: each person's hospital and extras come from one fund (with separate policies, partners can still be with different funds).</span></span></label>
         <label class="toggle"><input type="checkbox" id="preferred">
           <span><span class="lbl">I'll use the fund's preferred providers where possible</span> <button type="button" class="qi" data-g="preferred" aria-label="What are preferred providers?">?</button><br><span class="hint">Many funds pay more at their own network of dentists, physios and optometrists (e.g. 100% back on check-ups). Tick to rank on those prices. Both prices are shown either way.</span></span></label>
+        <label class="toggle"><input type="checkbox" id="showOffers">
+          <span><span class="lbl">Show the funds' join offers</span><br><span class="hint">Free weeks, gift cards and waived waits for new members, taken from each fund's website. Shown on the cards only, never counted in the annual cost. Untick to hide them.</span></span></label>
           </div>
         </details>
       </div>
@@ -3700,6 +3720,9 @@ function initForm() {
   $('mixFunds').addEventListener('change', (e) => { S.mixFunds = e.target.checked; changed(); });
   $('preferred').checked = S.preferred;
   $('preferred').addEventListener('change', (e) => { S.preferred = e.target.checked; changed(); });
+  // join offers on the cards: on unless switched off (older saved settings have no value)
+  $('showOffers').checked = S.showOffers !== false;
+  $('showOffers').addEventListener('change', (e) => { S.showOffers = e.target.checked; changed(); });
   $('mlsMin').addEventListener('change', (e) => {
     if (e.target.checked) { setMlsMinimum(S.hperson); return; }
     const u = S.hospUse[S.hperson];
@@ -6400,7 +6423,7 @@ function card(r, i, anyMap, netMap, rowsShown = {}) {
   const extraLose = crit.filter((x) => !/Less hospital cover than|Year 1 costs|⚠ Drops /.test(x)).map(critText);
   const diff = dropsNote(r, extraLose);
   return `<article class="panel card ${i === 0 ? 'first' : 'compact'}" data-num="#${lastList.indexOf(r) + 1}">
-    ${cb.top}
+    ${offerTab(r)}${cb.top}
     <div class="head"><div><div class="fund">${r.split ? 'Separate policies for each of you' : r.mixed ? 'Hospital and extras · 2 funds' : r.products.length > 1 ? 'Hospital and extras · 1 fund' : 'One policy'}${ambFundTag(r)}</div>${r.split ? splitBlocks(r) : oneBlock(r)}</div></div>
     ${why}
     <div class="cardstand">${stand}</div>
@@ -11791,6 +11814,37 @@ function pickUpgrade(list, cur, refs) {
   // nothing it buys over Option #1 (only what it gives up): not an upgrade
   if (!why.some((t) => !/^But /.test(t))) return null;
   return { r, why, saves: rd(cur.total, r.total), more: rd(r.total, list[0].total) };
+}
+
+// ---------------------------------------------------------------- join offers
+// Read from data/offers.json (scanned from each fund's own website, then checked by hand). Shown as a tab across the
+// top of a card, never counted in the totals. To switch the feature off for everyone, empty that file to {}.
+// Each offer drops off after its end date, or 45 days after it was last checked if it has none.
+let OFFERS = {};
+fetch('data/offers.json').then((r) => r.json()).then((o) => { OFFERS = o?.offers || {}; if (lastList.length) changed(); }).catch(() => {});
+const offerDate = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+function offerLive(o) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (o.ends) return today <= o.ends;
+  const stale = new Date(new Date(o.checked + 'T00:00:00').getTime() + 45 * 864e5).toISOString().slice(0, 10);
+  return today <= stale;
+}
+function cardOffers(r) {
+  if (S.showOffers === false) return [];
+  const seen = new Set(), out = [];
+  for (const p of r.products || []) {
+    // a brand (AAMI, ING…) runs its own offers: only its own entry applies, never its parent fund's
+    const k = p.br || p.f; const o = OFFERS[k];
+    if (o && offerLive(o) && !seen.has(k)) { seen.add(k); out.push({ ...o, who: o.brand || provName(p) }); }
+  }
+  return out;
+}
+function offerTab(r) {
+  const os = cardOffers(r);
+  if (!os.length) return (topNow || []).some((x) => cardOffers(x).length) ? '<div class="offertab none" aria-hidden="true"></div>' : '';
+  const body = os.map((o) => `<p><b>${esc(o.who)}:</b> ${esc(o.detail)}${o.ends ? ` Ends ${esc(offerDate(o.ends))}.` : ''} <a href="${esc(o.url)}" target="_blank" rel="noopener">Offer and T&amp;Cs&nbsp;&#8599;</a></p>`).join('');
+  const checked = os.map((o) => o.checked).sort()[0];
+  return `<details class="offertab"><summary><span class="ot-k">&#127873; ${os.length > 1 ? `${os.length} offers` : 'Special offer'}</span><span class="ot-h">${esc(os[0].who)}: ${esc(os[0].headline)}</span>${os.length > 1 ? `<span class="ot-more">+${os.length - 1} more</span>` : ''}</summary><div class="ot-b">${body}<p class="ot-d">New members only, on the fund's eligible policies, as listed on its website on ${esc(offerDate(checked))}. Not counted in the annual cost. You can hide offers under Edit options.</p></div></details>`;
 }
 
 </script>
