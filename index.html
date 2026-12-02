@@ -4170,7 +4170,8 @@ function renderServices() {
       changed();
     });
   }
-  $('svcs').onclick = (e) => maybeClick(e, S.person);
+  // braces: an onclick that returns false cancels the click, which stopped the category headings opening and closing
+  $('svcs').onclick = (e) => { maybeClick(e, S.person); };
   for (const inp of $('svcs').querySelectorAll('.fee input')) {
     inp.addEventListener('input', () => {
       const v = Number(inp.value);
