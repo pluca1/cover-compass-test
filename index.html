@@ -10961,7 +10961,7 @@ function alignLgrps() {
 function alignSbsHead() {
   alignLgrps();
   const ths = [...document.querySelectorAll('table.sbs thead th')].filter((t) => t.querySelector('.sblocks'));
-  for (const t of ths) t.querySelectorAll('.thtop, .sblocks, .sblock, .sb-who, .sb-name, .sb-line').forEach((e) => { e.style.minHeight = ''; });
+  for (const t of ths) t.querySelectorAll('.thtop, .thmonth, .sblocks, .sblock, .sb-who, .sb-name, .sb-line').forEach((e) => { e.style.minHeight = ''; });
   const same = (els) => {
     els = els.filter(Boolean);
     if (els.length < 2) return;
@@ -10969,6 +10969,8 @@ function alignSbsHead() {
     if (max > 0) for (const e of els) e.style.minHeight = `${max}px`;
   };
   same(ths.map((t) => t.querySelector('.thtop')));
+  // the price block: your existing cover has no '(cheaper)' line under its price, so level it or every box below starts higher
+  same(ths.map((t) => t.querySelector('.thmonth')));
   for (const sel of ['.sblocks > .sblock:first-child .sb-who', '.sblocks > .sblock:first-child .sb-line:first-child', '.sblocks > .sblock:first-child .sb-name', '.sblocks > .sblock:nth-child(2) .sb-who', '.sblocks > .sblock:nth-child(2) .sb-line:first-child',
     '.sblocks > .sblock:nth-child(2) .sb-name', '.sblocks > .sblock:first-child', '.sblocks > .sblock:nth-child(2)', '.sblocks']) {
     same(ths.map((t) => t.querySelector(sel)));
