@@ -11770,12 +11770,15 @@ function excessRise(r, x) {
   return null;
 }
 // an upgrade: more cover, nothing lost, and no higher excess than now for anyone
+// (a higher excess than now is fine when it's still within that person's excess limit: paying hundreds a year more
+// just to keep a $500 excess where you've said $750 is acceptable isn't an upgrade worth showing)
+const excessOkForUpgrade = (r, cur) => adultAges().every((_, i) => { const a = excessFor(r, i); return a <= excessFor(cur, i) || a <= (Number(popt(i, 'maxExcess')) || 0); });
 // a big-ticket service (braces, a crown, hearing aids) that this option pays less for than the current policy
 const paysLessBig = (r) => bigItems().some((id) => { const ls = (r.extras?.lines || []).filter((l) => l.id === id); const was = ls.reduce((t, l) => t + (l.old ?? 0), 0); return was > 0 && ls.reduce((t, l) => t + (l.benefit || 0), 0) < was - 0.5; });
 // kinds of extras held now but not used (no services entered) can go: an upgrade keeps only what's claimed on
 // a service you use that your current cover pays for and this option doesn't (fillings, say, under kept general dental)
 const usedSvcLost = (r) => [...new Set((r.extras?.lines || []).filter((l) => Number(l.old) > 0.5 && !(l.benefit > 0.5)).map((l) => l.id))];
-const isUpgradeOn = (r, cur) => { const d = coverDelta(r, cur), used = usedGroups(); return d.lost === 0 && !d.xLost.some((g) => used.has(g)) && !extrasLoss(r, cur, true).length && (cur !== curNow || !usedSvcLost(r).length) && (d.gain > 0 || d.xGain.length > 0) && noHigherExcess(r, cur) && !paysLessBig(r); };
+const isUpgradeOn = (r, cur) => { const d = coverDelta(r, cur), used = usedGroups(); return d.lost === 0 && !d.xLost.some((g) => used.has(g)) && !extrasLoss(r, cur, true).length && (cur !== curNow || !usedSvcLost(r).length) && (d.gain > 0 || d.xGain.length > 0) && excessOkForUpgrade(r, cur) && !paysLessBig(r); };
 // The Upgrade card: more cover than you have now (nobody loses any), clearly more than the Cheapest and Recommended
 // cards too, and still cheaper than your existing cover.
 function pickUpgrade(list, cur, refs) {
